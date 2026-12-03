@@ -1,0 +1,19 @@
+{
+  "script": "work/soak_physics_failfast_r19.py",
+  "seed": 317,
+  "players": 8,
+  "mode": "App demo, untimed, automatic station continuation",
+  "fixed_ticks": 216000,
+  "simulated_seconds": 3600,
+  "geometry_check_frequency": "every fixed tick",
+  "equal_body_overlap_threshold_px": 0.05,
+  "overlap_violations": 0,
+  "public_body_lag_threshold_px": 50.01,
+  "public_lag_violations": 0,
+  "gate_entry_excluded_from_public_lag": true,
+  "observed_completion": "PASS216000ticks",
+  "latest_targeted_test_count": 44,
+  "latest_targeted_test_result": "PASS",
+  "latest_targeted_test_seconds": 13.045,
+  "scope_note": "The running soak loaded recovery-debt and same-tick transition-pose fixes before the final zero-dt render/fallback compatibility changes. Positive-time App simulation path is unaffected by those compatibility changes; targeted tests verify them separately."
+}

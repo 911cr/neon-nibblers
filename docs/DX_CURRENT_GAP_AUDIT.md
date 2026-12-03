@@ -1,3 +1,5 @@
+> Historical fidelity audit. For current implementation and acceptance status, see [Production Candidate 1 verification](PRODUCTION_READINESS.md) and [DX release status](DX_RELEASE_STATUS.md).
+
 # Current DX comparison — 9 November 2026
 
 **Neon Nibblers is not an exact replica.** It is an independently implemented game with broad feature coverage, four observed maze reconstructions, and reference-supported details. Passing its automated tests verifies its own rules, not the commercial game's rules. This assessment supersedes older baseline tables without erasing their history.

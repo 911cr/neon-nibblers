@@ -9,6 +9,21 @@ import pygame as pg
 COLORS=[(255,222,45),(255,108,195),(75,226,245),(255,83,80),
         (111,235,90),(255,155,55),(185,109,255),(90,141,255)]
 
+
+class FrameCache:
+    """Decode/scale only a new feed frame or a changed viewer size."""
+    def __init__(self):self.key=None;self.scaled=None
+
+    def load(self,path,size):
+        stamp=path.stat()
+        key=(str(path),stamp.st_mtime_ns,stamp.st_size,tuple(size))
+        if key!=self.key:
+            image=pg.image.load(str(path));iw,ih=image.get_size();sw,sh=size
+            factor=min(sw/iw,sh/ih)
+            scaled=pg.transform.smoothscale(image,(max(1,round(iw*factor)),max(1,round(ih*factor))))
+            self.scaled=scaled;self.key=key
+        return self.scaled
+
 def read_feed(path):
     try:
         value=json.loads(Path(path).read_text(encoding='utf-8'))
@@ -65,6 +80,7 @@ def main():
     if args.width<640 or args.height<480:parser.error('Minimum window size is640x480')
     pg.init();screen=pg.display.set_mode((args.width,args.height),pg.RESIZABLE)
     pg.display.set_caption('Neon Nibblers | Spectator');clock=pg.time.Clock();running=True;n=0
+    images=FrameCache()
     while running:
         for event in pg.event.get():
             if event.type==pg.QUIT or event.type==pg.KEYDOWN and event.key==pg.K_ESCAPE:running=False
@@ -74,9 +90,8 @@ def main():
         mirrored=False
         if show_game and feed and time.time()-feed['updated']<=3:
             try:
-                image=pg.image.load(str(frame));iw,ih=image.get_size();sw,sh=screen.get_size()
-                factor=min(sw/iw,sh/ih);size=(max(1,round(iw*factor)),max(1,round(ih*factor)))
-                screen.fill((0,0,0));screen.blit(pg.transform.smoothscale(image,size),((sw-size[0])//2,(sh-size[1])//2))
+                sw,sh=screen.get_size();image=images.load(frame,(sw,sh));iw,ih=image.get_size()
+                screen.fill((0,0,0));screen.blit(image,((sw-iw)//2,(sh-ih)//2))
                 mirrored=True
             except (OSError,pg.error,ZeroDivisionError):pass
         if not mirrored:draw_scoreboard(screen,feed)

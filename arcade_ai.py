@@ -21,6 +21,28 @@ def threat_distances(arena, threats):
 
 
 def choose_direction(match, player, directions):
+    """Reuse a decision only while every input to its route policy is unchanged.
+
+    Effects use active flags rather than remaining time. Positions, goals,
+    immunity and carrying ownership invalidate immediately, including changes
+    within the same tick. Eight station entries bound retained cache memory.
+    """
+    state=(match.arena,tuple(directions),player.pos,player.wanted,player.direction,
+           tuple((p.idx,p.pos,p.lives,p.safe>0,
+                  tuple(match.active(p,k) for k in ('Titan','Crown','Lure')))
+                 for p in match.players),
+           tuple(match.foes),tuple(match.foe_modes),tuple(sorted(match.foe_carriers.items())),
+           frozenset(match.items),frozenset(match.dots))
+    cache=getattr(match,'_route_decisions',None)
+    if cache is None:cache=match._route_decisions={}
+    previous=cache.get(player.idx)
+    if previous is not None and previous[0]==state:return previous[1]
+    result=_choose_direction(match,player,directions)
+    cache[player.idx]=(state,result)
+    return result
+
+
+def _choose_direction(match, player, directions):
     """Choose a legal low-risk route; active hunters seek edible targets.
 
     Risk costs improve the adaptation's bots. No exact DX difficulty, target

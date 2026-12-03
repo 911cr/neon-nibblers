@@ -1,0 +1,12 @@
+{
+  "default": {
+    "axes": [0, 1],
+    "hat": 0,
+    "start_button": 0,
+    "deadzone": 0.35,
+    "invert_x": false,
+    "invert_y": false
+  },
+  "devices": {},
+  "stations": {}
+}

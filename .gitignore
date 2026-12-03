@@ -5,4 +5,5 @@ work/
 *.zip
 *.gif
 !dist/NeonNibblers-keyboard-playtest-5.zip
+!dist/NeonNibblers-production-candidate-1.zip
 duel-data/latest-match.json

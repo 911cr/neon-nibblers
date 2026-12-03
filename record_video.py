@@ -15,11 +15,14 @@ from pathlib import Path
 import pygame as pg
 import imageio_ffmpeg
 from game import App, Match
+from cabinet import CabinetStore
 from arcade_audio import EVENT_CUES, synthesize
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--players',type=int,choices=range(1,9),default=8)
+    parser.add_argument('--output',type=Path,help='Destination MP4 path.')
+    parser.add_argument('--data-dir',type=Path,help='Isolated cabinet profile for capture.')
     parser.add_argument('--seconds',type=int,default=6)
     parser.add_argument('--untimed',action='store_true',help='Record the optional life-survival mode.')
     parser.add_argument('--continue-showcase',action='store_true',help='Append two explicitly labelled controlled continue acceptance/expiry scenarios.')
@@ -28,12 +31,13 @@ def main():
     args=parser.parse_args()
     if not 1<=args.seconds<=30:parser.error('Seconds per map must be 1..30')
     encoder=imageio_ffmpeg.get_ffmpeg_exe()
-    output=Path(__file__).parent/f'gameplay_{args.players}_player.mp4'
+    output=args.output or Path(__file__).parent/f'gameplay_{args.players}_player.mp4'
+    output.parent.mkdir(parents=True,exist_ok=True)
     silent=output.with_suffix('.silent.mp4');audio=output.with_suffix('.audio.wav')
     process=subprocess.Popen([encoder,'-v','error','-y','-f','rawvideo','-pix_fmt','rgb24',
         '-s','1280x720','-r','60','-i','-','-an','-c:v','libx264','-preset','fast',
         '-crf','18','-pix_fmt','yuv420p',str(silent)],stdin=subprocess.PIPE)
-    app=App(simulate_controllers=True);app.demo=True;app.untimed=args.untimed
+    app=App(simulate_controllers=True,cabinet=CabinetStore(args.data_dir));app.demo=True;app.untimed=args.untimed
     cues=[];scenarios=[];frame_number=0
     def present(cursor,label=''):
         nonlocal frame_number

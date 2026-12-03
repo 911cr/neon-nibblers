@@ -272,11 +272,24 @@ def muncher(target, pos, color, direction, time, radius=15, powered=False, safe=
     if opacity<255: s.set_alpha(opacity)
     target.blit(s,s.get_rect(center=pos))
 
+@lru_cache(maxsize=16)
+def _foe_lighting(color):
+    """Static light field; animated outline and face remain frame-exact."""
+    scale=3;mid=24*scale
+    surface=pg.Surface((48*scale,48*scale),pg.SRCALPHA)
+    for xx in range(9*scale,40*scale):
+        nx=(xx-mid)/(16*scale)
+        intensity=.5+.5*math.sqrt(max(0,1-nx*nx))-.15*nx
+        cc=tuple(min(255,int(v*intensity)) for v in color)
+        pg.draw.line(surface,cc,(xx,6*scale),(xx,39*scale))
+    return surface
+
+
 def foe(target,pos,color,time,stunned=False,direction=(0,0),edible=False,eyes_only=False,size_scale=1.):
     x,y=pos; scale=3; mid=24*scale
-    s=pg.Surface((48*scale,48*scale),pg.SRCALPHA)
     c=color
     if edible: c=(53,72,236)
+    s=_foe_lighting(tuple(c)).copy()
     shape=pg.Surface(s.get_size(),pg.SRCALPHA)
     pg.draw.circle(shape,(255,255,255),(mid,21*scale),15*scale)
     pg.draw.rect(shape,(255,255,255),(9*scale,21*scale,30*scale,13*scale))
@@ -284,12 +297,6 @@ def foe(target,pos,color,time,stunned=False,direction=(0,0),edible=False,eyes_on
         xx=(12+i*8)*scale
         pg.draw.circle(shape,(255,255,255),(xx,int((33+math.sin(time*8+i))*scale)),4*scale)
     mask=pg.mask.from_surface(shape)
-    # Light the domed body across its width, with a soft upper-left highlight.
-    for xx in range(9*scale,40*scale):
-        nx=(xx-mid)/(16*scale)
-        intensity=.5+.5*math.sqrt(max(0,1-nx*nx))-.15*nx
-        cc=tuple(min(255,int(v*intensity)) for v in c)
-        pg.draw.line(s,cc,(xx,6*scale),(xx,39*scale))
     s.blit(mask.to_surface(setcolor=(255,255,255,255),unsetcolor=(0,0,0,0)),(0,0),special_flags=pg.BLEND_RGBA_MULT)
     if eyes_only: s.fill((0,0,0,0))
     for ex in (18,30):

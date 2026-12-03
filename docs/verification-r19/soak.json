@@ -1,0 +1,129 @@
+{
+  "simulated_seconds": 3600.0,
+  "wall_seconds": 256.95,
+  "samples": [
+    {
+      "seconds": 0,
+      "memory_mb": 140.7,
+      "retained_events": 1,
+      "discarded_events": 0,
+      "continues": 0,
+      "stage": 1
+    },
+    {
+      "seconds": 300,
+      "memory_mb": 197.08,
+      "retained_events": 2105,
+      "discarded_events": 4101,
+      "continues": 27,
+      "stage": 10
+    },
+    {
+      "seconds": 600,
+      "memory_mb": 211.04,
+      "retained_events": 3893,
+      "discarded_events": 8240,
+      "continues": 51,
+      "stage": 20
+    },
+    {
+      "seconds": 900,
+      "memory_mb": 212.69,
+      "retained_events": 3398,
+      "discarded_events": 14421,
+      "continues": 86,
+      "stage": 29
+    },
+    {
+      "seconds": 1200,
+      "memory_mb": 213.42,
+      "retained_events": 2864,
+      "discarded_events": 20629,
+      "continues": 122,
+      "stage": 38
+    },
+    {
+      "seconds": 1500,
+      "memory_mb": 214.12,
+      "retained_events": 2667,
+      "discarded_events": 26826,
+      "continues": 159,
+      "stage": 47
+    },
+    {
+      "seconds": 1800,
+      "memory_mb": 214.66,
+      "retained_events": 2612,
+      "discarded_events": 33033,
+      "continues": 195,
+      "stage": 57
+    },
+    {
+      "seconds": 2100,
+      "memory_mb": 216.32,
+      "retained_events": 2752,
+      "discarded_events": 39242,
+      "continues": 228,
+      "stage": 67
+    },
+    {
+      "seconds": 2400,
+      "memory_mb": 217.41,
+      "retained_events": 2252,
+      "discarded_events": 45467,
+      "continues": 261,
+      "stage": 76
+    },
+    {
+      "seconds": 2700,
+      "memory_mb": 219.36,
+      "retained_events": 3703,
+      "discarded_events": 49581,
+      "continues": 295,
+      "stage": 85
+    },
+    {
+      "seconds": 3000,
+      "memory_mb": 221.03,
+      "retained_events": 3449,
+      "discarded_events": 55771,
+      "continues": 327,
+      "stage": 95
+    },
+    {
+      "seconds": 3300,
+      "memory_mb": 221.84,
+      "retained_events": 3099,
+      "discarded_events": 61969,
+      "continues": 353,
+      "stage": 104
+    }
+  ],
+  "maps": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "powers": [
+    "Crown",
+    "Flare",
+    "Heart",
+    "Lure",
+    "Mist",
+    "Quake",
+    "Rush",
+    "Slick",
+    "Spark",
+    "Titan",
+    "Veil"
+  ],
+  "continues": 378,
+  "retained_events": 2676,
+  "discarded_events": 68134,
+  "max_events": 4137,
+  "offlane_samples": 0,
+  "overlap_samples": 0,
+  "max_public_lag_px": 37.234625494096406,
+  "scores_reconciled": true
+}

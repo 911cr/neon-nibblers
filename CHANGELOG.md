@@ -1,3 +1,12 @@
+# Production Candidate 1 — 2026-12-03
+
+- Shared body-space constraints correct normal-player corner/crowd overlap; blocked movement cannot queue far-ahead logical cells. Recovery retains legal corridor turns and one-impact response.
+- Ghost contact now uses simulation-owned poses; giant size reaches normal at expiry without extending its timer.
+- Buffered joystick/D-pad taps, safe unplug handling, shared diagnostic mappings and configurable encoder profiles support production controller verification.
+- SDL display scaling, static ghost-light caching, unchanged-state navigation reuse, reduced static redraws and spectator decode caching reduce repeated work.
+- Ordinary play bounds consumed event history with preserved score accounts; explicit logs/replays remain complete. Receipt history is bounded, pending score recovery survives restart when storage permits, and new matches stop before a full recovery queue can lose data.
+- Added adversarial contact, virtual-controller, mapping, save/restart and resource regressions. Original assets, accepted gate/pace behavior and existing game architecture retained.
+
 # Changelog
 
 ## Revision 8 — 2026-11-08

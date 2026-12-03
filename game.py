@@ -10,7 +10,8 @@ from collections import deque
 from dataclasses import dataclass, field
 import pygame as pg
 from score_ledger import ScoreLedger, DEFAULT_SCORES
-from stations import Phase, phase_for, StationBindings
+from stations import Phase, phase_for, StationBindings, ControllerDirections, device_guid
+from controller_mapping import ControllerMappings
 from map_library import get_map, next_map_index
 from arcade_art import maze_background, muncher, foe, power_icon, arcade_digits, dot_sprite, fire_plume,smoke_cloud, prepare_play_sprites,maze_wall_mask
 from arcade_audio import ArcadeAudio
@@ -20,10 +21,11 @@ from gameplay_tuning import validate_tuning, load_tuning
 from arcade_ai import choose_direction
 from cabinet_flow import ContinueOffers
 from gate_art import draw_station_gate,draw_house,draw_tunnel_neck,gate_geometry,GATE_HATCH,prepare_gate_art
-from player_contacts import resolve_bumps,approaching_contact,NORMAL_RADIUS,GIANT_RADIUS
+from player_contacts import resolve_bumps,approaching_contact,discs_overlap,constrain_equal_bodies,NORMAL_RADIUS,GIANT_RADIUS
 from maze_transition import render_background,actor_scale
 from corridor_motion import CorridorTrack
 from effect_paths import corridor_segments
+from display_output import create_display
 
 MAZE_TRANSITION_SECONDS=1.1  # Observed sequence; exact duration remains estimated.
 
@@ -242,8 +244,9 @@ class Match:
             if isinstance(value, (list, tuple)): return [freeze(v) for v in value]
             return value
         state = {k: freeze(v) for k, v in vars(self).items()
-                 if k not in ('arena', 'players', 'rng', 'ledger','continues','body_tracks')}
-        state['body_paths']={i:t.remaining_path for i,t in self.body_tracks.items()}
+                 if k not in ('arena', 'players', 'rng', 'ledger','continues','body_tracks','foe_tracks','_route_decisions')}
+        state['body_paths']={i:t.checkpoint() for i,t in self.body_tracks.items()}
+        state['foe_paths']={i:t.checkpoint() for i,t in self.foe_tracks.items()}
         state['continues']=self.continues.snapshot()
         state['arena_theme'] = self.arena.theme
         state['map_id'] = self.arena.map_id
@@ -262,6 +265,7 @@ class Match:
         self.smoke={}; self.quake=0.; self.bump_cooldowns={}
         self.contact_origins={};self.contact_offsets={}
         self.body_tracks={};self.body_cells={};self.body_sizes={}
+        self.foe_tracks={};self.foe_cells={}
         self.zaps=[]
         self.item_directions={}
         self.item_clock=self.item_walk_clock=0.
@@ -296,6 +300,7 @@ class Match:
         old=self.arena
         self.contact_origins.clear();self.contact_offsets.clear()
         self.body_tracks.clear();self.body_cells.clear()
+        self.foe_tracks.clear();self.foe_cells.clear()
         self.arena=Arena(theme%4)
         self.transition_from=old.theme
         self.transition_age=0.
@@ -330,6 +335,11 @@ class Match:
         # Stagger visible/collectible dots together; hidden dots cannot score.
         self.refill_pending={c:.6+((c[0]*37+c[1]*61)%101)/100*.5
                              for c in self.arena.lanes-set(self.arena.entries)}
+        # The layout swaps after combat. Publish valid separated body poses in
+        # this same tick; falling back to adjacent logical centers would expose
+        # one overlapping frame before the next ordinary contact pass.
+        motions=self.advance_bodies([p.pos for p in self.players],0.)
+        constrain_equal_bodies(self,motions)
 
     def spawn_item(self, name=None):
         if len(self.items)>=self.tuning['max_items']: return
@@ -340,7 +350,9 @@ class Match:
         self.foe_carriers.pop(index,None)
         self.foe_modes[index]='eyes' if returning else 'house'
         self.foe_release[index]=1.2
-        if not returning: self.foes[index]=self.arena.homes[index]
+        if not returning:
+            self.foes[index]=self.arena.homes[index]
+            self.foe_tracks.pop(index,None);self.foe_cells.pop(index,None)
 
     def next_toward(self, start, goal):
         queue=deque([(start,None)]); seen={start}
@@ -569,6 +581,7 @@ class Match:
                 self.ledger.append(self, 'score_bonus_life', p, lives=p.lives, gained=p.lives-old_lives)
 
     def advance_bodies(self,previous,dt):
+        motions={}
         for p in self.players:
             if p.lives<=0:continue
             old=previous[p.idx]
@@ -584,16 +597,66 @@ class Match:
             ey=center(entry)[1]
             if p.pos==spawn or p.pos==entry and (track.position[1]+TOP-ey)*(center(spawn)[1]-ey)>0:
                 interval*=TILE/abs(center(spawn)[1]-ey)
-            track.sample((x-OX,y-TOP),dt,TILE/interval,
-                         (COLS*TILE,None) if p.pos[1] in self.arena.portals else None)
+            target=(x-OX,y-TOP)
+            portal_track=round(track.position[1]/TILE-.5) in self.arena.portals
+            period=(COLS*TILE,None) if p.pos[1] in self.arena.portals or portal_track else None
+            motions[p.idx]=(track,track.checkpoint(),target,dt,TILE/interval,period)
+            track.sample(target,dt,TILE/interval,period)
             self.body_cells[p.idx]=p.pos
             target=GIANT_RADIUS if self.active(p,'Titan') else NORMAL_RADIUS
-            start,prior,age,radius=self.body_sizes.get(p.idx,(NORMAL_RADIUS,NORMAL_RADIUS,.25,NORMAL_RADIUS))
+            # A zero-time publication preserves the existing fallback shape;
+            # it must not start a fresh growth animation during a layout swap.
+            initial=target if dt==0 else NORMAL_RADIUS
+            start,prior,age,radius=self.body_sizes.get(p.idx,(initial,initial,.25,initial))
             if prior!=target:start,age=radius,0.
             age=min(.25,age+dt)
             ratio=age/.25
             radius=start+(target-start)*ratio*ratio*(3-2*ratio)
+            # The final quarter-second is still powered but visibly shrinking.
+            # At mechanical expiry the body is already its normal size.
+            remaining=p.effects.get('Titan',0.)
+            if 0<remaining<.25:
+                fraction=remaining/.25
+                radius=min(radius,NORMAL_RADIUS+(GIANT_RADIUS-NORMAL_RADIUS)*fraction*fraction*(3-2*fraction))
+            elif remaining<=0:radius=NORMAL_RADIUS
             self.body_sizes[p.idx]=(start,target,age,radius)
+        return motions
+
+    def advance_foe_bodies(self,previous,dt):
+        """Ghost poses belong to fixed-step simulation, never to draw cadence."""
+        for i,cell in enumerate(self.foes):
+            old=previous[i] if previous is not None and i<len(previous) else cell
+            if self.foe_cells.get(i)!=old or i not in self.foe_tracks:
+                x,y=center(old);self.foe_tracks[i]=CorridorTrack((x-OX,y-TOP))
+            interval=self.tuning['ghost_step_seconds']
+            mode=self.foe_modes[i]
+            if mode=='carried' and i in self.foe_carriers:
+                interval=self.player_interval(self.players[self.foe_carriers[i]])
+            elif mode=='roaming':
+                if self.quake>0:interval*=self.tuning['quake_multiplier']
+                if any(distance(cell,c)<=self.tuning['smoke_radius'] for c in self.smoke):interval*=self.tuning['smoke_multiplier']
+            x,y=center(cell)
+            track=self.foe_tracks[i]
+            portal_track=round(track.position[1]/TILE-.5) in self.arena.portals
+            track.sample((x-OX,y-TOP),dt,TILE/interval,
+                         (COLS*TILE,None) if cell[1] in self.arena.portals or portal_track else None)
+            self.foe_cells[i]=cell
+
+    def foe_circle(self,index):
+        cell=self.foes[index]
+        if self.foe_cells.get(index)==cell and index in self.foe_tracks:
+            point=self.foe_tracks[index].position
+        else:
+            x,y=center(cell);point=(x-OX,y-TOP)
+        pulse=actor_scale(self.transition_age/MAZE_TRANSITION_SECONDS) if self.transition_from is not None else 1.
+        # The drawn 30px-wide template is scaled from48px to58px.
+        return point,18*pulse
+
+    def player_foe_contact(self,p,index):
+        cell=self.foes[index]
+        if p.pos not in self.arena.lanes or cell not in self.arena.lanes:return False
+        point,radius=self.body_circle(p);other,foe_radius=self.foe_circle(index)
+        return discs_overlap(self.arena,point,radius,other,foe_radius,p.pos[1],cell[1])
 
     def body_circle(self,p):
         if self.body_cells.get(p.idx)==p.pos:
@@ -606,12 +669,21 @@ class Match:
         return point,round(radius*pulse)
 
     def combat(self,previous=None,old_foes=None,dt=None):
-        event_start=len(self.ledger.events)
+        contacts=[]
+        for i,p in enumerate(self.players):
+            for q in self.players[i+1:]:
+                if min(p.lives,q.lives)<=0: continue
+                if self.active(p,'Titan')==self.active(q,'Titan') and approaching_contact(self,p,q,previous):
+                    contacts.append((p,q))
+        if contacts:resolve_bumps(self,contacts,previous,separate=False)
+        if dt is not None:
+            motions=self.advance_bodies(previous,dt)
+            constrain_equal_bodies(self,motions)
+            self.advance_foe_bodies(old_foes,dt)
         for p in self.players:
             if p.lives<=0: continue
             for i,f in enumerate(self.foes):
-                crossed=previous and old_foes and previous[p.idx]==f and p.pos==old_foes[i]
-                if (p.pos!=f and not crossed) or self.foe_modes[i] in ('eyes','entering','house','leaving'): continue
+                if self.foe_modes[i] in ('eyes','entering','house','leaving') or not self.player_foe_contact(p,i): continue
                 if self.foe_modes[i]=='carried':
                     owner=self.foe_carriers[i]
                     if self.players[owner].lives<=0 or not self.active(self.players[owner],'Lure'):
@@ -627,18 +699,6 @@ class Match:
                     self.award(p, 'ghost_eaten', ghost_id=i, power='Titan' if self.active(p,'Titan') else 'Crown')
                     self.reset_foe(i)
                 else: self.hurt(p)
-        contacts=[]
-        for i,p in enumerate(self.players):
-            for q in self.players[i+1:]:
-                if min(p.lives,q.lives)<=0: continue
-                a = self.active(p,'Titan')
-                b = self.active(q,'Titan')
-                if a==b and approaching_contact(self,p,q,previous): contacts.append((p,q))
-        harmed={e['player_id']-1 for e in self.ledger.events[event_start:]
-                if e['event']=='player_hurt'}
-        contacts=[pair for pair in contacts if not any(p.idx in harmed for p in pair)]
-        if contacts:resolve_bumps(self,contacts,previous,separate=False)
-        if dt is not None:self.advance_bodies(previous,dt)
         for hunter in self.players:
             if hunter.lives<=0 or not self.active(hunter,'Titan'):continue
             for prey in self.players:
@@ -707,6 +767,17 @@ class Match:
             p.clock+=dt
             speed=self.player_interval(p)
             if p.clock+1e-10>=speed:
+                track=self.body_tracks.get(p.idx)
+                if track is not None and self.body_cells.get(p.idx)==p.pos:
+                    # A blocked physical body must not keep publishing future
+                    # cells, collecting unseen dots or queuing a whole maze.
+                    # Allow the next edge once this tick can finish the old one.
+                    next_cell=self.arena.step(p.pos,p.recoil if p.recoil!=(0,0) else p.direction)
+                    next_point=((next_cell[0]+.5)*TILE,(next_cell[1]+.5)*TILE)
+                    redirect=self.arena.can_enter(next_cell,p) and track.can_redirect(next_point,(COLS*TILE,None))
+                    if not redirect and track.pending_distance((COLS*TILE,None))>TILE/speed*dt+1e-6:
+                        p.clock=speed
+                        continue
                 p.clock=max(0.,p.clock-speed)%speed
                 if p.recoil!=(0,0):
                     # One legal outward step survives held input/autoplay.
@@ -801,7 +872,7 @@ def station_hud(spawn,score=0):
 class App:
     def __init__(self, simulate_controllers=False,cabinet=None):
         pg.init()
-        self.screen=pg.display.set_mode((W,H),pg.RESIZABLE)
+        self.screen=create_display((W,H))
         pg.display.set_caption('Neon Nibblers | Local Maze Battle')
         icon=pg.Surface((64,64),pg.SRCALPHA)
         muncher(icon,(32,32),COLORS[0],(1,0),.1,24)
@@ -814,6 +885,8 @@ class App:
         self.simulate_controllers=simulate_controllers
         self.controller_notice_until=0
         self.bindings=StationBindings(); self.pair_station=None
+        self.controller_directions=ControllerDirections()
+        self.input_focused=True
         self.pads={}; self.refresh_pads(); self.sounds={}
         self.fixed_accumulator=0.; self.ledger_cursor=0
         self.locator_seconds=2.0  # Original timing unknown; configurable approximation.
@@ -824,10 +897,12 @@ class App:
         self.palette_override=None  # Presentation is independent of maze topology.
         self.match_palette=None  # A layout change alone is not a color-change trigger.
         self.cabinet=cabinet if cabinet is not None else CabinetStore()
+        self.controller_mappings=ControllerMappings(self.cabinet.directory/'controller-mapping.json')
         self.operator_open=False;self.operator_index=0;self.operator_draft={}
-        self.status_notice='';self.scores_open=False;self.idle_time=0.
+        self.status_notice=self.controller_mappings.error or self.cabinet.error;self.scores_open=False;self.idle_time=0.
         self.session_id=str(uuid.uuid4());self.spectator_path=None;self.publish_clock=0.
-        self.pending_results=[];self.next_save_retry=0.;self.name_entry=None
+        self.pending_results=self.cabinet.load_pending();self.next_save_retry=0.;self.name_entry=None
+        self.retain_event_history=False
         self.presentation=LifecyclePresentation()
         self.demo=False; self.visual_positions={}; self.animation_time=0.
         self.motion_tracks={'players':{},'ghosts':{},'items':{}}
@@ -848,7 +923,11 @@ class App:
                 # A device can disconnect between enumeration and opening.
                 continue
         self.pads=connected
+        for iid in previous-set(self.pads):
+            slot=self.bindings.by_instance.get(iid)
+            if hasattr(self,'pending_turns'):self.pending_turns.pop(slot,None)
         self.bindings.sync(self.pads)
+        self.controller_directions.sync(self.pads)
         if previous-set(self.pads): self.controller_notice_until=pg.time.get_ticks()+5000
         elif set(self.pads)-previous: self.controller_notice_until=0
 
@@ -899,6 +978,7 @@ class App:
                 self.presentation.radii.pop(idx,None)
                 self.status_notice='';return
         fresh=self.phase in (Phase.ATTRACT,Phase.RESULTS)
+        if fresh and self.storage_blocked():return
         needs_join=fresh or idx>=len(self.match.players) or not self.match.players[idx].joined
         if needs_join and not self.cabinet.pay(1):
             self.status_notice='Insert credit: press C in the lobby.';return
@@ -922,12 +1002,16 @@ class App:
         self.save_result(False)
         for e in pg.event.get() if events is None else events:
             if e.type==pg.WINDOWFOCUSLOST:
+                self.input_focused=False
                 self.keyboard_pressed.clear()
                 self.pending_turns.clear()
+                self.controller_directions.clear()
+            elif e.type==pg.WINDOWFOCUSGAINED:self.input_focused=True
             if e.type in (pg.KEYDOWN,pg.JOYBUTTONDOWN,pg.MOUSEBUTTONDOWN):
                 self.idle_time=0.;self.attract_page=None
             if e.type==pg.QUIT: self.running=False
             if e.type in (pg.JOYDEVICEADDED,pg.JOYDEVICEREMOVED): self.refresh_pads()
+            if not self.input_focused and e.type in (pg.KEYDOWN,pg.KEYUP,pg.JOYBUTTONDOWN,pg.JOYAXISMOTION,pg.JOYHATMOTION):continue
             if e.type==pg.KEYUP:self.keyboard_pressed.pop(e.key,None)
             if self.name_entry is not None:
                 if e.type==pg.KEYDOWN:self.name_entry_event(e)
@@ -935,18 +1019,38 @@ class App:
             if self.operator_open:
                 if e.type==pg.KEYDOWN:self.operator_event(e.key)
                 continue
+            if e.type in (pg.JOYAXISMOTION,pg.JOYHATMOTION):
+                iid=getattr(e,'instance_id',None)
+                if iid in self.pads:
+                    mapping=self.controller_mappings.for_device(self.pads[iid],self.bindings.by_instance.get(iid))
+                    direction=(self.controller_directions.axis(iid,e.axis,e.value,mapping)
+                               if e.type==pg.JOYAXISMOTION else
+                               self.controller_directions.hat(iid,e.hat,e.value,mapping))
+                    if direction:
+                        self.idle_time=0.;self.attract_page=None
+                        idx=self.bindings.by_instance.get(iid)
+                        if (idx is not None and not self.demo and self.phase in (Phase.PLAYING,Phase.CONTINUE)
+                                and idx<len(self.match.players)):
+                            p=self.match.players[idx]
+                            if p.joined and not p.bot and p.lives>0:
+                                p.wanted=direction;self.pending_turns[idx]=direction
             fresh_direction=False
             if e.type==pg.KEYDOWN and any(e.key in keys for keys in KEYS):
                 if e.key not in self.keyboard_pressed:
                     self.keyboard_serial+=1;self.keyboard_pressed[e.key]=self.keyboard_serial
                     fresh_direction=not getattr(e,'repeat',False)
-            if e.type==pg.JOYBUTTONDOWN and e.button==0:
+            if e.type==pg.JOYBUTTONDOWN:
                 iid=getattr(e,'instance_id',None)
+                if iid not in self.pads:continue
+                station=self.pair_station if self.pair_station is not None and self.match is None else self.bindings.by_instance.get(iid)
+                mapping=self.controller_mappings.for_device(self.pads[iid],station)
+                if e.button!=mapping['start_button']:continue
                 if self.pair_station is not None and self.match is None and iid in self.pads:
                     joy=self.pads[iid]
-                    guid=joy.get_guid() if hasattr(joy,'get_guid') else ''
+                    guid=device_guid(joy)
                     if self.bindings.bind(iid,self.pair_station,guid):
                         self.pair_station=None; self.pair_error=''
+                        self.controller_directions.axes.pop(iid,None);self.controller_directions.hats.pop(iid,None)
                     else: self.pair_error='Station occupied: move its controller to a free station first.'
                 elif iid in self.bindings.by_instance:
                     self.station_action(self.bindings.by_instance[iid])
@@ -993,6 +1097,7 @@ class App:
 
     def start(self):
         self.save_result()
+        if self.storage_blocked():return False
         if not self.cabinet.pay(self.count):
             self.status_notice=f'{self.count} credits needed. Press C in the lobby.';return False
         self.match_palette=self.theme
@@ -1059,14 +1164,38 @@ class App:
 
     def save_result(self,force=True):
         queued={token for rows,token in self.pending_results}
+        added=False
         if self.match is not None and self.match.over and self.session_id not in self.cabinet.recorded and self.session_id not in queued:
             self.pending_results.append((self.match.rankings(),self.session_id))
-        if not force and time.monotonic()<self.next_save_retry:return
+            added=True
+        if not force and time.monotonic()<self.next_save_retry:
+            if added and not self.cabinet.save_pending(self.pending_results):self.status_notice=self.cabinet.error
+            return
+        changed=False
         while self.pending_results:
             rows,token=self.pending_results[0]
-            if token in self.cabinet.recorded or self.cabinet.record_rows(rows,token):self.pending_results.pop(0)
+            if token in self.cabinet.recorded or self.cabinet.record_rows(rows,token):
+                self.pending_results.pop(0);changed=True
             else:
+                self.cabinet.save_pending(self.pending_results)
                 self.status_notice=self.cabinet.error;self.next_save_retry=time.monotonic()+1;break
+        if changed and (self.cabinet.directory/'pending-results.json').exists():
+            self.cabinet.save_pending(self.pending_results)
+
+    def storage_blocked(self):
+        if self.cabinet.read_failed or self.cabinet.pending_error or len(self.pending_results)>=128:
+            self.status_notice=self.cabinet.error or 'Pending scores are full. Restore storage before another match.'
+            return True
+        return False
+
+    def prune_events(self):
+        if not self.match or self.retain_event_history:return
+        ledger=self.match.ledger
+        if len(ledger.events)<=4096:return
+        # Never discard an event before every live consumer has seen it.
+        if self.ledger_cursor<len(ledger.events) or self.audio.cursor<len(ledger.events) or self.presentation.cursor<len(ledger.events):return
+        removed=ledger.prune()
+        self.ledger_cursor-=removed;self.audio.cursor-=removed;self.presentation.cursor-=removed
 
     def begin_name_entry(self):
         self.save_result()
@@ -1192,6 +1321,9 @@ class App:
     def update_player_visuals(self,g,dt):
         for p in g.players:
             if p.lives<=0:continue
+            # A paused/zero-time redraw preserves the already published pose.
+            # Positive-time presentation samples the authoritative fixed pose.
+            if dt<=0 and p.idx in self.visual_positions:continue
             if p.idx in g.body_tracks and g.body_cells.get(p.idx)==p.pos:
                 track=g.body_tracks[p.idx]
                 self.motion_tracks['players'][p.idx]=track
@@ -1242,6 +1374,7 @@ class App:
         return assigned
 
     def inputs(self):
+        if not self.input_focused:return
         keys=pg.key.get_pressed()
         # Most recently pressed direction wins when two keys overlap. Fixed
         # iteration priority used to overwrite fresh RIGHT turns with held UP.
@@ -1261,14 +1394,13 @@ class App:
                 wanted=DIRS[KEYS[p.idx].index(latest)]
             joy=self.bindings.device_for(p.idx,self.pads)
             if joy is not None:
-                x=joy.get_axis(0) if joy.get_numaxes()>0 else 0
-                y=joy.get_axis(1) if joy.get_numaxes()>1 else 0
-                if joy.get_numhats():
-                    hx,hy=joy.get_hat(0)
-                    if hx or hy: x,y=hx,-hy
-                if max(abs(x),abs(y))>.35:
-                    self.pending_turns.pop(p.idx,None)
-                    wanted=(1 if x>0 else -1,0) if abs(x)>abs(y) else (0,1 if y>0 else -1)
+                try:
+                    iid=next(i for i,s in self.bindings.by_instance.items() if s==p.idx)
+                    direction=self.controller_directions.poll(iid,joy,self.controller_mappings.for_device(joy,p.idx))
+                except pg.error:
+                    self.refresh_pads()
+                    direction=None
+                if direction:wanted=direction
             if wanted: p.wanted=wanted
 
     def transition_geometry(self,arena,palette,accent):
@@ -1318,7 +1450,7 @@ class App:
             self.text(f"Collect dots. Claim powers. Outscore friends in {self.cabinet.settings['match_seconds']} seconds.",W//2-265,408)
             for i in range(8):
                 self.text(f'P{i+1}  F{i+3} START   {KEYLABELS[i]}',W//2-270+(i//4)*360,462+(i%4)*33,COLORS[i])
-            pairing=f'PAIR P{self.pair_station+1}: press controller button 1' if self.pair_station is not None else 'SHIFT + F3-F10: pair a controller to a station'
+            pairing=f'PAIR P{self.pair_station+1}: press its configured Start button' if self.pair_station is not None else 'SHIFT + F3-F10: pair a controller to a station'
             self.text(pairing,(W-self.font.size(pairing)[0])//2,620,(255,222,72))
             if self.pair_error: self.text(self.pair_error,360,647,(255,155,110),self.small)
             self.text('TAB arena  |  F1 guide  |  F2 sound  |  ESC quit',W//2-190,667)
@@ -1471,7 +1603,14 @@ class App:
                 elif g.foe_modes[i]=='roaming':
                     if g.quake>0:interval*=g.tuning['quake_multiplier']
                     if any(distance(c,cloud)<=g.tuning['smoke_radius'] for cloud in g.smoke):interval*=g.tuning['smoke_multiplier']
-                smooth=self.corridor_position('ghosts',i,old,target,dt,interval,wrap)
+                if g.foe_cells.get(i)==c and i in g.foe_tracks:
+                    track=g.foe_tracks[i]
+                    self.motion_tracks['ghosts'][i]=track
+                    smooth=(track.position[0]+OX,track.position[1]+TOP)
+                else:
+                    if self.motion_tracks['ghosts'].get(i) is g.foe_tracks.get(i):
+                        self.motion_tracks['ghosts'].pop(i,None)
+                    smooth=self.corridor_position('ghosts',i,old,target,dt,interval,wrap)
                 if c[1] in g.arena.portals:
                     if smooth[0]<OX: smooth=(smooth[0]+COLS*TILE,smooth[1])
                     elif smooth[0]>OX+COLS*TILE: smooth=(smooth[0]-COLS*TILE,smooth[1])
@@ -1652,9 +1791,11 @@ class App:
 
     def run(self,frames=0):
         n=0
+        redraw_elapsed=1.
         while self.running:
             dt=min(.25,self.clock.tick(60)/1000)
-            self.events()
+            events=pg.event.get()
+            self.events(events)
             if self.match is None:
                 self.idle_time+=dt
                 if self.idle_time>=12 and self.cabinet.settings['attract_sound'] and not self.muted and not (self.operator_open or self.scores_open or self.help):
@@ -1672,7 +1813,14 @@ class App:
             elif self.pending_results:self.save_result(False)
             self.publish_clock+=dt
             publish_due=self.spectator_path and self.publish_clock>=.1
-            self.draw(dt);n+=1
+            redraw_elapsed+=dt
+            static=(self.phase in (Phase.PAUSED,Phase.GUIDE,Phase.RESULTS)
+                    or self.operator_open or self.scores_open or self.name_entry is not None)
+            changed=any(e.type not in (pg.JOYAXISMOTION,pg.JOYHATMOTION,pg.MOUSEMOTION,pg.KEYUP,pg.JOYBUTTONUP) for e in events)
+            if not static or changed or redraw_elapsed>=.1:
+                self.draw(redraw_elapsed);redraw_elapsed=0.
+                self.prune_events()
+            n+=1
             if publish_due:
                 self.publish_clock=0.
                 try:
@@ -1701,6 +1849,7 @@ def run_game(args, cabinet):
     if args.tuning:
         app.tuning=load_tuning(args.tuning)
     app.spectator_path=args.spectator_state
+    app.retain_event_history=bool(args.event_log)
     app.theme=args.arena
     app.seed=args.seed; app.progression=args.progression; app.locator_seconds=args.locator_seconds
     app.palette_override=args.palette

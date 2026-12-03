@@ -1,37 +1,60 @@
-# Production readiness, November 13, 2026
+# Production Candidate 1 verification — 3 December 2026
 
-The Windows/Linux package is ready for another local playtest. Physical cabinet acceptance and sustained performance checks are still open.
+The reproduced contact, input, performance and save-reliability defects identified in the December audit have been fixed and retested. This is a production candidate, not completed physical cabinet acceptance or an exact DX replica.
 
-## Player contact
+## Contacts and input
 
-Holding two players into each other used to make them turn their faces away, pause, retreat one cell and immediately repeat. Equal-size players now approach the contact point along their incoming lanes, keep facing the direction they were moving, slide back once, and settle if both keep pressing. Either player can steer away. A fresh collision is possible after they disengage. The particular recoil timing is our design choice.
+Normal bodies now separate along legal corridor paths, including corners and crowded lanes, without repeated recoil while held together. Followers retain order. Logical movement cannot collect distant dots while the visible body is blocked. Same-tick layout changes publish separated poses. Ghost movement and contact share the fixed simulation clock with drawing, so a vulnerable roaming ghost cannot remain inside a giant while waiting for a grid-cell trigger. Protected house/return states and respawn shields still apply. Giant shrink finishes when its power expires. Original art, accepted pace and one-way gates are preserved.
 
-The video uses the same scripted inputs in both builds. Its head-on encounter produced three bump events before the change and one afterward. The eight-player convergence went from 43 to seven. Each scene lasts 4.5 seconds. These are controlled encounters with ghosts and pickups removed. [Watch the comparison](images/contact-comparison.mp4).
+USB axes/hat taps are buffered even if released before polling. Disconnect races, stale focus input and misleading diagnostic passes were corrected. Gameplay and the checker share configurable axes, hats, inversion, deadzone and Start mapping. Eight real SDL virtual joystick handles passed simultaneous join/input checks, including alternate axes 2/3 and Start index 7. These are virtual devices, not eight physical boards. The user's Sanwa/USB Pro joystick Zero Delay encoders cannot be connected today; no USB identifier or mapping is assumed from a seller label. [Controller setup](CONTROLLERS.md).
 
-On Golden Rails the previous giant bite missed a vulnerable rival at (14,1) and (16,2). Their centers were 44.72 pixels apart and a fully grown 36-pixel body plus a normal 17-pixel body reach 53 pixels. The old rule allowed only two corridor steps and this corner took three. Player centers and growth now advance on the simulation clock. The renderer uses those same poses. A bite requires touching circular bodies with an unobstructed line between their centers. Tunnel distance wraps, solid walls and private bays block hits, and active respawn protection still prevents damage. The mouth opening is part of the body silhouette, so its animation cannot make prey temporarily inedible. The game awards one hit per loss of life. Tests cover 52.99, 53.00 and 53.01 pixels, all four tunnel maps and the same growth-contact tick under 30, 60 and 144 Hz draws. [Watch three bite scenarios](images/giant-bites.mp4).
+## Correctness and duration checks
 
-## Reliability
+* Final complete suite: **426 passed on Windows Python 3.14.2** (105.861 seconds) and **426 passed on Ubuntu Python 3.12.3** (113.019 seconds), pygame-ce 2.5.8. Raw logs are in [verification-r19](verification-r19).
+* Independent reviewer added adversarial corner, follower, tunnel, growth, protected-ghost and 30/60/144 Hz drawing cases. Their review found a diagonal recovery defect and an outbox persistence gap; both were fixed and their regressions passed. [Independent review](audits/independent-r19.md).
+* Final integrated accelerated hour: 3,600 simulated seconds in 256.95 real seconds, 378 automatic continues, all four maps, all eleven powers, reconciled scores, no sampled overlap or off-lane positions. Geometry in this harness was sampled once per simulated second.
+* Separate stricter physics probe: 216,000 fixed ticks, every tick checked, zero equal-body overlap above .05px and zero public-body lag above 50.01px. The later zero-dt rendering compatibility correction is separately covered by the final complete suite. [Physics report](audits/physics-r19.md).
+* Integrated hour retained 2,676 ledger events and discarded 68,134 already-consumed entries. Working memory rose from 140.7 MB initially to 211.0 MB at ten simulated minutes and 221.8 MB at 55 minutes as caches filled. Rendering was sampled at 1 Hz: this does not establish an hour of native rendering or an eight-hour cabinet session.
+* The current 720-frame deterministic replay reproduces 426 events. Explicit event recording retains complete history; routine play prunes only after audio, popup and presentation consumers catch up.
 
-- The previous build crashed on discovering an SDL joystick because the Python joystick object lacked a method provided by the old test double. The game now enumerates current device handles and processes changes while the operator or initials screen is open. The updated input path passed an eight-device virtual test with independent button joins, opposing directions and disconnect warnings. The packaged hardware diagnostic reported zero devices and a failed hardware check on the development machine, as expected.
-- Two game processes sharing one save folder could both spend its last credit. One could replace the other process's saved score. The game launcher now obtains a Windows or Linux operating-system lock before loading the profile. A two-process regression verifies refusal of a second writer, independent profiles, recovery after forced termination and retention of saved credit.
-- The archive includes the production controller checker alongside the game and keyboard drill. The normal launchers enable real hardware detection. The keyboard playtest launchers use the explicitly simulated controller preset. First installation requires Python and a connection for the pinned Pygame dependency.
+## Native display performance
 
-## Measured frame times
+Each row uses the actual application loop and SDL display, 1,201 loop frames (about 20 seconds), with automated movement. The first three cases deliberately traverse all four maps. One-player uses seven AI fill opponents, two-player has no fill, and eight-player uses eight actors. Other cases stay on the first map. The spectator case enables actual image/state export. Hardware scaling retains a 1280×720 logical canvas at larger output sizes. Cases run sequentially in one process, so later cases reuse warm caches. This measures display intervals, not physical input latency. WSLg is not a standalone production Linux cabinet.
 
-Each Windows sample used 1,200 frame intervals at 1280 × 720, an actual SDL display, automated movement, the corresponding number of active players with no extra bots, and a fresh process reading the extracted ZIP. Times below are between consecutive frame draws. Cold application startup and maze preparation are measured separately. These desktop samples do not measure button-to-screen latency.
+| System | Case | Average FPS | p99 frame ms | Worst ms | CPU, one core |
+|---|---|---:|---:|---:|---:|
+| Windows | one-player | 60.22 | 20.31 | 31.605 | 39.3% |
+| Windows | two-players | 60.65 | 18.133 | 19.423 | 31.7% |
+| Windows | eight-players | 60.26 | 20.301 | 21.578 | 38.5% |
+| Windows | eight-1080p | 60.46 | 20.332 | 22.438 | 29.6% |
+| Windows | eight-4k | 60.73 | 20.041 | 27.315 | 28.7% |
+| Windows | eight-spectator | 60.42 | 20.314 | 21.913 | 33.4% |
+| Ubuntu/WSLg | one-player | 61.72 | 19.448 | 85.823 | 78.0% |
+| Ubuntu/WSLg | two-players | 61.99 | 17.578 | 146.385 | 70.7% |
+| Ubuntu/WSLg | eight-players | 61.95 | 19.458 | 68.398 | 77.3% |
+| Ubuntu/WSLg | eight-1080p | 61.7 | 19.759 | 84.672 | 88.6% |
+| Ubuntu/WSLg | eight-4k | 45.23 | 29.295 | 148.228 | 321.6% |
+| Ubuntu/WSLg | eight-spectator | 55.46 | 34.662 | 79.254 | 69.3% |
 
-| Windows players | Previous worst frame | After graphics fix, worst frame | After graphics fix, average FPS |
-| --- | ---: | ---: | ---: |
-| 1 | 92 ms | 19 ms | 60.7 |
-| 2 | 102 ms | 19 ms | 60.6 |
-| 8 | 301 ms | 30 ms | 60.7 |
+The preceding same-PC Windows 4K audit measured 38.44 FPS and 98.6% of one CPU core; the candidate measured 60.73 FPS and 28.7%. Windows paused drawing fell from roughly 60 Hz/24.7% of one core to 9.06 Hz/4.5%; input polling remains at 60 Hz. Paused draw intervals are deliberately longer and must not be counted as gameplay hitches. GPU/display buffers increase memory use at high resolution; this change is not a claim that all resource metrics decreased. Full measurements include memory, actual window dimensions and driver in the linked JSON files.
 
-The initial frame was calculating shaded sphere textures in Python. The loading screen now prepares the character lighting, pickup sprites and base gate graphics. The renderer also skips a full-frame scale and fill at native resolution. With both the bounce and giant-bite changes, a further eight-player Windows run measured 60.4 FPS, a 21.2 ms 99th-percentile frame and a 24.5 ms worst frame. Cold startup took 7.5 s. No frames in that run exceeded two 60 Hz refresh periods.
+WSLg remains a performance limitation: its 4K run reached 45.23 FPS with a 148.23 ms worst interval; spectator export reached 55.46 FPS. Isolated hitches also occurred at lower resolutions. These do not meet a strict uninterrupted 60 FPS cabinet target. Target Linux graphics hardware and spectator storage must be measured before production approval; use the tested 720p/1080p window sizes for the current Linux playtest.
 
-On Ubuntu through WSLg, an eight-player run after the graphics fix had one 154 ms interval. A 3,600-interval repeat had one 66 ms interval, on the opening draw, and a 20.0 ms 99th percentile. That repeat reached the second stage. Host load, window composition and the operating system can affect these measurements. A standalone production Linux machine has yet to be measured.
+Static ghost lighting retains exact pixels in the tested golden images while caching reusable work. AI decisions reuse results only when their actual inputs match. Spectator viewers avoid re-decoding unchanged images. SDL scaling has a software fallback (`NEON_NIBBLERS_SOFTWARE=1`). No extra input thread was needed.
 
-## Release acceptance still open
+## Saves and release artifacts
 
-1. On the intended hardware, do a clean Windows and Linux installation with an ordinary player account. Run the normal launcher and confirm eight real USB devices can join, steer together and reconnect to the correct seats. Check the missing-device warning, keyboard fallback and speaker output.
-2. Run consecutive full matches, rematches and continues for a cabinet-length session. Include stage changes, powers, high scores, restart and the actual production screen resolution. Record frame times, memory use, any input stalls and whether saved scores survive relaunch. The acceptance criterion for an eight-hour session and a visible hitch threshold should be agreed for the target hardware.
-3. Confirm the intended fidelity claim. Four maze families, the gate details, the eleven power categories and three pellet scores have reference evidence. The graphics and sound are original. Exact collision impulse, ghost priorities and release timing, most pickup probabilities and timing, stage order and paid continue rules remain partially inferred. [DX comparisons and evidence](DX_RELEASE_STATUS.md).
+Cabinet writes flush before atomic replacement. Score receipts are bounded while retaining high-score identities. Failed results use a durable pending outbox when storage is writable, including new results arriving during retry backoff. The queue blocks new matches at its limit. An unreadable cabinet file is preserved and blocks new matches/credit writes until repaired and restarted. The existing single-writer profile lock remains. Total storage failure cannot preserve memory-only results through power loss.
+
+The ZIP contains original source, pinned requirements, Windows/Linux launchers, tests, replay, controller mapping example and instructions. It requires Python and first-run dependency installation; it is not a standalone EXE. BUILD_INFO.json records the source commit and hashes. Archive CRC, source hashes and tests from the extracted package are checked separately at delivery.
+
+Updated videos: [1 designated player](images/r19-1-player.mp4), [2 designated players](images/r19-2-player.mp4), [8 designated players](images/r19-8-player.mp4), and [controlled contact checks](images/r19-contact-check.mp4). The first three cover all four maps and a labelled forced transition; they use automated inputs, with AI fill in the one/two-player videos. The separate native two-player performance case has no fill. Videos were fully decoded and sampled across maps/transitions; the independent reviewer inspected those sheets and full-size frames. No new blocking graphical defect was observed in that bounded review.
+
+## Acceptance still outstanding
+
+1. Connect the actual USB encoders: check every direction/Start, simultaneous input, disconnect/reconnect and identical-board pairing on the intended computers. Confirm real missing-device warnings and keyboard fallback. Software/virtual tests cannot complete this hardware check.
+2. Listen to the audio on intended speakers and conduct a real multiplayer playtest for responsiveness and enjoyment. Automated simulations do not prove subjective fun.
+3. Clean install and run an extended wall-clock session at the cabinet's actual resolution on intended Windows/Linux hardware, with consecutive matches, continues, powers, score persistence and restarts. The accelerated hour and short native benchmarks are different tests.
+4. Keep the fidelity claim accurate: original graphics/audio and inferred power timing, scores, AI, bounce coefficients, map catalog/order and paid continue policies are documented in [DX release status](DX_RELEASE_STATUS.md). Neither successful tests nor expert agreement establishes an exact commercial replica.
+
+No research browser windows were opened during this fix cycle.

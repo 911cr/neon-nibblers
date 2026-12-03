@@ -123,10 +123,10 @@ class CabinetQA(unittest.TestCase):
  def test_failed_result_retry_is_throttled_and_snapshot_is_immutable(self):
   a=self.app();a.start();a.match.players[0].score=12345;a.match.over=True
   with patch('cabinet.atomic_json',side_effect=OSError('denied')) as write:
-   a.save_result();self.assertEqual(write.call_count,1)
+   a.save_result();self.assertEqual(write.call_count,2)  # Main save, then durable outbox fallback.
    a.match.players[0].score=0
    for unused in range(10):a.events()
-   self.assertEqual(write.call_count,1)
+   self.assertEqual(write.call_count,2)
    self.assertEqual(len(a.pending_results),1)
   a.save_result();a.save_result()
   self.assertEqual(len(a.pending_results),0)

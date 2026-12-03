@@ -1,10 +1,10 @@
 # Neon Nibblers
 
-**Current build: Keyboard Playtest 5, reliability update.** [Download the Windows/Linux playtest](dist/NeonNibblers-keyboard-playtest-5.zip). Extract it and run `playtest_windows.bat` or `sh playtest_linux.sh` for the two-person keyboard setup. Movement, ghost speed, one-way gates and the experimental manual gate exit follow local playtest feedback. [Production readiness](docs/PRODUCTION_READINESS.md) · [Current DX comparison](docs/DX_RELEASE_STATUS.md).
+**Current build: Production Candidate 1 (3 December 2026).** [Download the Windows/Linux source package](dist/NeonNibblers-production-candidate-1.zip). Extract the entire ZIP, then use `run_windows.bat` or `sh run_linux.sh` for real USB controller detection. The two-person keyboard preset remains available through `playtest_windows.bat` / `sh playtest_linux.sh`. [Production verification](docs/PRODUCTION_READINESS.md) · [Controller setup](docs/CONTROLLERS.md) · [DX evidence limits](docs/DX_RELEASE_STATUS.md).
 
 Original-code Windows/Linux local arcade maze battle inspired by PAC-MAN Battle Royale CHOMPionship Deluxe. Up to8 human stations, USB gamepad/joystick support, keyboard fallback and AI opponents. No commercial sprites, ROMs, source code, logos or recordings are included.
 
-Revision18 updates the provisional Giant duration from fresh footage, fixes simultaneous fire and carried-ghost cleanup, and aligns ghost eyes, house colors and fire effects with rendered motion. Four observed maze reconstructions and per-station continuation remain available. This is not an exact replica: graphical details, power timing/interactions, ghost AI, map morphing/progression, remaining scoring and paid continuation still have documented differences. See docs/DX_CURRENT_GAP_AUDIT.md.
+This candidate corrects corner/crowd body overlap, ghost contact timing, giant shrink timing and logical movement getting ahead of blocked characters. It preserves the accepted pace, gates, original art and existing maze architecture. USB stick/D-pad taps are buffered, disconnect races are handled, and encoder mappings are configurable. SDL display scaling, cached lighting/navigation, reduced paused redraws and bounded event history reduce unnecessary work. Failed score saves have a durable pending-results file when storage is writable. This remains an independently authored adaptation: exact DX physics, all power/AI constants, complete map catalog and several scores are not established.
 
 ## Install and run
 
@@ -37,7 +37,7 @@ Tab selects a starting maze in the lobby. F12 changes the base wall color. Activ
 
 AI fills vacant stations by default:1human+7AI,2+6,8+0. F11 can disable fill. Human input/rankings/controller requirements exclude bots. `--demo` steers every actor for demonstrations. AI routes and difficulty are independently authored. Normal travel uses the keyboard playtest setting of about 6.45 dot spacings per second. Use --tuning tuning.fast.json to compare the former10dot/second profile. Holding two keyboard directions now prioritizes the newer press. A short Preparing mazes screen moves geometry setup before play.
 
-USB uses axes0/1 or D-pad hats, deadzone0.35. Disconnects do not renumber remaining stations. Unique model GUIDs may reclaim a reservation; identical models require explicit pairing: lobby Shift+F3..F10, then that controller's button1. Physical input/latency/mixed-device acceptance remains for production.
+USB defaults to axes0/1 or hat0, deadzone0.35; the optional controller mapping can change axes, hat, inversion and Start button. Disconnects do not renumber remaining stations. Unique model GUIDs may reclaim a reservation; identical models require explicit pairing: lobby Shift+F3..F10, then that station's configured Start button. Physical acceptance awaits connecting the actual boards.
 
 ## Final life and continue
 
@@ -53,7 +53,7 @@ Use `--continue-seconds 0` to disable offers. `--continue-delay 1` changes the c
 
 F11 in lobby/results edits starting lives, bonus threshold, time limit, free play, attract sound and AI fill. Up/Down select; Left/Right change; Enter saves; Escape cancels. Changes apply next match. Default3 lives/10000 bonus are documented manual examples; once-only bonus/life cap5 remain adaptation choices. H shows local scores. Idle12-second original instruction/high-score attraction uses configurable sound.
 
-Data: Windows `%LOCALAPPDATA%/NeonNibblers`; Linux `$XDG_DATA_HOME/neon-nibblers` or `~/.local/share/neon-nibblers`. Override `--data-dir PATH` or `NEON_NIBBLERS_DATA`. Failed result writes retry in memory; unsaved data cannot survive closing while storage is unavailable. Corrupt data falls back to defaults with a message.
+Data: Windows `%LOCALAPPDATA%/NeonNibblers`; Linux `$XDG_DATA_HOME/neon-nibblers` or `~/.local/share/neon-nibblers`. Override `--data-dir PATH` or `NEON_NIBBLERS_DATA`. Failed result writes retry and use a durable pending file when possible. Completely unavailable storage cannot preserve memory-only results across exit. Unreadable cabinet data is preserved and blocks new matches/credit writes until repaired and restarted.
 
 ```text
 python game.py --untimed --spectator-state live/state.json
@@ -91,43 +91,26 @@ The actual DX instruction legend in `qcO9tzgsdjo` at0:01/0:03 shows dot10, Gold1
 
 `--tuning tuning.example.json` loads validated partial duration/range/speed/cadence/cap overrides. The guide shows effective durations. Defaults do not claim recovered exact timers. Repeated powers refresh; damage clears effects. Stacking, spawn frequencies/probabilities, house release and combat details retain documented approximations.
 
-## Checks and recordings
+## Verification and recordings
 
-```text
-python -m unittest discover -p "test*.py" -v
-python replay.py verify replay_sample.json
-python replay.py record continued.json --players 1 --fill-bots --seconds 60 --continue-seconds 10 --auto-continue
-python replay.py verify continued.json
-python check_controllers.py --expected 8
-```
+Run `python -m unittest discover -v` for the complete automated suite. New checks cover actual visible-body clearance, independent ghost contact at different draw rates, crowd escape, bounded logical/body distance, giant expiry, eight SDL virtual controllers, remapping, disconnects, score recovery and resource limits. Virtual devices do not certify physical USB hardware.
 
-The revision 18 suite had 363 checks covering all1–8 counts/maps,11powers, ledger/replay, AI, continuous house return, rendered routes, HUD, operator/storage failures, continuation/initials and spectator feeds. Windows and Ubuntu/WSLg native checks include1/2/8 per maze and full continue acceptance/timeout/name entry. Tests and screenshots are automated; physical controllers, eight-human acceptance, speaker audibility and standalone Linux hardware remain production checks.
+`python check_controllers.py --expected 8` observes the actual configured four directions and Start button. See [controller setup](docs/CONTROLLERS.md) for the supplied Sanwa/USB Pro joystick encoder family, optional mapping and identical-board pairing. Physical testing is requested now but awaits a day when the boards can be connected to this computer. Their actual firmware/IDs/mapping are not assumed.
 
-Three revision 18 MP4s are104seconds each,1280x720/60fps with original AAC event audio:64seconds touring all four mazes, an8-second labelled controlled C-to-D maze change, then two16-second labelled controlled tests of continue acceptance and expiry/initials. All actors are automated. Logical1/2/8 human stations have7/6/0AI. Controlled final-life setup is explicitly labelled, not presented as unassisted human gameplay. GIF previews are24-second silent map tours and may be provided alongside the ZIP.
+`python replay.py verify replay_sample.json` checks the current deterministic replay. Explicit `--event-log PATH` retains the entire current-match history for diagnosis; ordinary play retains a bounded recent window while preserving cumulative score accounts. Recording tools also retain their complete traces.
 
-Optional capture dependencies: `python -m pip install -r requirements-capture.txt`; then `python record_video.py --players 1 --seconds 16 --untimed --continue-showcase --transition-showcase`. The revision 18 ZIP includes its source/tests/docs and three HD videos; historical captures stay in workspace/history. Commercial reference comparisons are separate research artifacts.
+The current videos show automated gameplay in all four maps at 1/2/8 human-designated stations; vacant stations are AI-filled. They are not human fun or hardware tests. Capture with `python record_video.py --players 8 --seconds 6 --reference-blue --output gameplay.mp4 --data-dir capture-data` after installing `requirements-capture.txt`. Optional transition/continue showcases are clearly labelled controlled scenarios.
 
-See docs/DX_RELEASE_STATUS.md and revision18 audits for evidence boundaries. Repository: https://github.com/911cr/neon-nibblers
+## Display and storage
 
+The game keeps its original 1280×720 artwork and uses SDL display scaling on supported desktops. Window resizing preserves the logical playfield. If a driver cannot create that renderer it falls back to software; `NEON_NIBBLERS_SOFTWARE=1` explicitly selects compatibility mode. This does not turn the original sprites into native 4K artwork. Paused/help/results screens redraw at up to10Hz while input is processed at60Hz and events trigger immediate redraw. Active play remains60Hz.
 
-## Map from the clearer photo
+Scores are atomically replaced after flushing their data. If the main save fails but the profile directory is writable, `pending-results.json` retains results across restart and is retried without duplicate qualifying scores. When all storage is unavailable, a warning says to keep the game open; memory-only results cannot survive termination. At128 pending matches, new matches stop before charging until storage is restored. Corrupt pending data is preserved and blocks new matches until repaired/restarted. Only one game can use a profile at a time.
 
-Yes: the photo is our Golden Rails / observed family D. Double-click `photo_map_windows.bat`, or run `sh photo_map_linux.sh`, to open it in the fifth blue palette and untimed mode with the visibly labelled development controller stub. Manual equivalent: `python game.py --arena 0 --palette 4 --untimed --simulate-controllers`.
+The optional spectator viewer reuses unchanged decoded/scaled frames. Feed publication remains optional local JPEG/JSON output; its enabled performance is measured separately.
 
-The current build has larger glowing64x48 gate pockets, filled striped48x10 thresholds, visible bodies inside their pockets, corrected AI opening, bright wall cores/halos and rounded outer corners. Gate/border graphics remain independently drawn. Desktop scores stay upright. The photo is retained only as separate research evidence and is excluded from the runnable ZIP. F12 cycles all five palettes without changing the maze.
+## Photo map
 
-## Revision 18 — power timing, ghost presentation and simultaneous attacks
+The user's blue-maze photo is Golden Rails / observed family D. `photo_map_windows.bat` or `sh photo_map_linux.sh` selects that map and palette in development mode. Manual real-controller equivalent: `python game.py --arena 0 --palette 4 --untimed`. Closed gates have continuous yellow striped thresholds, bodies sit in their own pockets, and scores/lives have reserved space. Exact source contours and materials remain approximations.
 
-Fresh DX footage, Harold Zheng's qcO9tzgsdjo, was replayed continuously and critically checked around4:09–4:20. Orange is normal at4:09, enlarged by4:11, still large at4:19 and normal by4:20 while remaining on the field. Passing a green pellet and the approximate score change support Giant identification. No second green pickup was visible on the tracked route, but occlusion, whole-second timestamps and growth/shrink animation leave uncertainty. The narrow estimate is roughly9–11seconds, conservatively8–12. The new default Giant duration is a provisional10seconds, replacing7; other power durations, generation rates and speed ratios remain unchanged. This single sequence does not certify an exact cabinet timer. tuning.example.json follows the default; tuning.fast.json deliberately preserves the entire former fast profile, including7-second Giant.
-
-Blue ghost bodies are visibly present inside the house in the same4:19/4:20 footage. The renderer now includes housed/leaving ghosts in the existing global blue presentation while a hunter effect is active. Returning eyes/carried state treatment and protected house/release collision rules are unchanged. Color alone does not establish whether ghosts can damage or be eaten. Ghost eyes now face the actual rendered corridor segment, including short tunnel crossings, retain facing during stops, and reset on relocation. They no longer face backwards through a tunnel or diagonally toward a future corner waypoint.
-
-The contact reviewers reproduced a dead owner retaining a carried ghost after fire damage until the next update. Damage now releases every owned ghost immediately into returning-eyes state, preserving its location. A second defect gave lower-numbered stations automatic victory in simultaneous fire exchanges because damage deleted the other outgoing attack. Fire emitters, targets and source positions are now snapshotted before damage: both already-emitted attacks resolve, victims take damage at most once, and score popups remain at the original battle location even if an emitter has respawned. When several emitters hit one shared victim, existing first-effective-hit attribution remains an explicit adaptation choice; no recovered DX kill-credit rule is claimed.
-
-At the slower pace, fire began up to18.7pixels ahead of its visible owner. Player poses are now sampled once before effects/gates and reused for the body. Fire connects the visible mouth to its existing logical ray along known corridor waypoints, splitting corners/tunnels and rejecting walls/private bays/diagonal shortcuts. A separate authorized vertical connection through the owner gate is clipped to its pocket and the public field, preserving score clearance. This short connecting tail is presentation compensation only; damage range remains fire_cells. Independent helper and actual-App checks cover all four maps, fractional positions, seams, pauses and concurrent contacts.
-
-All363 checks pass on Windows and Ubuntu/WSLg. New checks cover complete ghost leave/roam/return/release cycles,30/60/144Hz scheduling, smoke/quake/stun combinations, hidden-player targeting, same-tick power expiry/refresh/contact, immediate weapon release, mutual attacks, protected states, actual rendered face/tint/fire paths and1/2/8-player crowds. The configured11-power timing sweep verifies refresh, exact60Hz expiration and pause behavior; Extra Life is instantaneous. No new ghost routing or equal-size bump defect justified changing those algorithms. Natural continue replay uses seed1 because seed0's one-human actor now survives the60-second test; continuation/replay assertions are unchanged.
-
-Native checks cover all four maps at1/2/8 human-designated stations on Windows and Ubuntu/WSLg, plus six maze-transition runs. Twelve full automated matches reconcile score accounts; deterministic replay, stress and extracted-package checks are recorded separately. Updated104-second720p60AAC videos show all four maps, a labelled controlled transition and labelled continue acceptance/expiry. All actors are automated;1/2/8 human-designated stations have7/6/0AI opponents. These are not human playtest recordings or proof of equal fun.
-
-Three agents completed initial and deeper reviews with independent cross-checks. The sole task-owned research Chrome window was closed and its removal verified; preexisting user windows were preserved. Physical controllers remain deferred to production. Exact remaining power timings/ranges/stacking, ghost targeting/release, global vulnerability, collision impulses, kill credit and subjective fun remain unverified. Original code, artwork, sounds and branding remain independently authored. Reference screenshots stay outside the playable ZIP.
+Historical revision comparisons remain in `docs/audits`; current acceptance is summarized in `docs/PRODUCTION_READINESS.md`. Commercial reference media is not included in the runnable package.

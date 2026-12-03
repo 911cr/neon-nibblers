@@ -1,0 +1,319 @@
+[
+  {
+    "name": "one-player",
+    "actual_size": [
+      1280,
+      720
+    ],
+    "logical_size": [
+      1280,
+      720
+    ],
+    "driver": "windows",
+    "startup_seconds": 5.364,
+    "elapsed_seconds": 20.003,
+    "maps": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "controlled_transitions": true,
+    "average_draw_fps": 60.22,
+    "frames": 1201,
+    "frame_ms": {
+      "median": 16.53,
+      "p95": 19.092,
+      "p99": 20.31,
+      "max": 31.605
+    },
+    "draw_ms": {
+      "median": 3.775,
+      "p95": 10.67,
+      "p99": 12.938,
+      "max": 29.012
+    },
+    "update_ms": {
+      "median": 1.095,
+      "p95": 3.136,
+      "p99": 4.117,
+      "max": 5.171
+    },
+    "over33ms": 0,
+    "cpu_one_core_percent": 39.3,
+    "memory": {
+      "working_mb": 263.82,
+      "private_mb": 245.01
+    }
+  },
+  {
+    "name": "two-players",
+    "actual_size": [
+      1280,
+      720
+    ],
+    "logical_size": [
+      1280,
+      720
+    ],
+    "driver": "windows",
+    "startup_seconds": 0.355,
+    "elapsed_seconds": 19.862,
+    "maps": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "controlled_transitions": true,
+    "average_draw_fps": 60.65,
+    "frames": 1201,
+    "frame_ms": {
+      "median": 16.471,
+      "p95": 17.576,
+      "p99": 18.133,
+      "max": 19.423
+    },
+    "draw_ms": {
+      "median": 3.448,
+      "p95": 10.273,
+      "p99": 12.316,
+      "max": 17.945
+    },
+    "update_ms": {
+      "median": 0.211,
+      "p95": 1.034,
+      "p99": 1.492,
+      "max": 2.08
+    },
+    "over33ms": 0,
+    "cpu_one_core_percent": 31.7,
+    "memory": {
+      "working_mb": 267.05,
+      "private_mb": 246.82
+    }
+  },
+  {
+    "name": "eight-players",
+    "actual_size": [
+      1280,
+      720
+    ],
+    "logical_size": [
+      1280,
+      720
+    ],
+    "driver": "windows",
+    "startup_seconds": 0.38,
+    "elapsed_seconds": 19.995,
+    "maps": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "controlled_transitions": true,
+    "average_draw_fps": 60.26,
+    "frames": 1201,
+    "frame_ms": {
+      "median": 16.538,
+      "p95": 18.908,
+      "p99": 20.301,
+      "max": 21.578
+    },
+    "draw_ms": {
+      "median": 3.861,
+      "p95": 10.937,
+      "p99": 12.881,
+      "max": 18.319
+    },
+    "update_ms": {
+      "median": 1.137,
+      "p95": 3.175,
+      "p99": 4.289,
+      "max": 5.118
+    },
+    "over33ms": 0,
+    "cpu_one_core_percent": 38.5,
+    "memory": {
+      "working_mb": 287.16,
+      "private_mb": 266.29
+    }
+  },
+  {
+    "name": "eight-1080p",
+    "actual_size": [
+      1920,
+      1080
+    ],
+    "logical_size": [
+      1280,
+      720
+    ],
+    "driver": "windows",
+    "startup_seconds": 0.349,
+    "elapsed_seconds": 19.929,
+    "maps": [
+      0
+    ],
+    "controlled_transitions": false,
+    "average_draw_fps": 60.46,
+    "frames": 1201,
+    "frame_ms": {
+      "median": 16.492,
+      "p95": 18.997,
+      "p99": 20.332,
+      "max": 22.438
+    },
+    "draw_ms": {
+      "median": 3.771,
+      "p95": 4.618,
+      "p99": 5.645,
+      "max": 11.94
+    },
+    "update_ms": {
+      "median": 0.45,
+      "p95": 2.888,
+      "p99": 4.032,
+      "max": 6.221
+    },
+    "over33ms": 0,
+    "cpu_one_core_percent": 29.6,
+    "memory": {
+      "working_mb": 294.03,
+      "private_mb": 274.59
+    }
+  },
+  {
+    "name": "eight-4k",
+    "actual_size": [
+      3840,
+      2160
+    ],
+    "logical_size": [
+      1280,
+      720
+    ],
+    "driver": "windows",
+    "startup_seconds": 0.345,
+    "elapsed_seconds": 19.86,
+    "maps": [
+      0
+    ],
+    "controlled_transitions": false,
+    "average_draw_fps": 60.73,
+    "frames": 1201,
+    "frame_ms": {
+      "median": 16.348,
+      "p95": 18.919,
+      "p99": 20.041,
+      "max": 27.315
+    },
+    "draw_ms": {
+      "median": 3.686,
+      "p95": 4.565,
+      "p99": 5.398,
+      "max": 25.93
+    },
+    "update_ms": {
+      "median": 0.46,
+      "p95": 2.871,
+      "p99": 3.827,
+      "max": 4.54
+    },
+    "over33ms": 0,
+    "cpu_one_core_percent": 28.7,
+    "memory": {
+      "working_mb": 344.95,
+      "private_mb": 324.71
+    }
+  },
+  {
+    "name": "eight-spectator",
+    "actual_size": [
+      1280,
+      720
+    ],
+    "logical_size": [
+      1280,
+      720
+    ],
+    "driver": "windows",
+    "startup_seconds": 0.373,
+    "elapsed_seconds": 19.954,
+    "maps": [
+      0
+    ],
+    "controlled_transitions": false,
+    "average_draw_fps": 60.42,
+    "frames": 1201,
+    "frame_ms": {
+      "median": 16.453,
+      "p95": 18.934,
+      "p99": 20.314,
+      "max": 21.913
+    },
+    "draw_ms": {
+      "median": 3.636,
+      "p95": 4.395,
+      "p99": 5.121,
+      "max": 7.676
+    },
+    "update_ms": {
+      "median": 0.469,
+      "p95": 2.905,
+      "p99": 4.031,
+      "max": 5.193
+    },
+    "over33ms": 0,
+    "cpu_one_core_percent": 33.4,
+    "memory": {
+      "working_mb": 292.71,
+      "private_mb": 272.46
+    }
+  },
+  {
+    "name": "paused",
+    "actual_size": [
+      1280,
+      720
+    ],
+    "logical_size": [
+      1280,
+      720
+    ],
+    "driver": "windows",
+    "startup_seconds": 0.372,
+    "elapsed_seconds": 19.856,
+    "maps": [
+      0
+    ],
+    "controlled_transitions": false,
+    "average_draw_fps": 9.06,
+    "frames": 180,
+    "frame_ms": {
+      "median": 114.272,
+      "p95": 115.989,
+      "p99": 116.377,
+      "max": 116.73
+    },
+    "draw_ms": {
+      "median": 4.602,
+      "p95": 5.524,
+      "p99": 6.414,
+      "max": 9.292
+    },
+    "update_ms": {
+      "median": 0.006,
+      "p95": 0.011,
+      "p99": 0.015,
+      "max": 0.019
+    },
+    "over33ms": 179,
+    "cpu_one_core_percent": 4.5,
+    "memory": {
+      "working_mb": 296.76,
+      "private_mb": 276.48
+    }
+  }
+]

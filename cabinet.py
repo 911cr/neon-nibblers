@@ -10,11 +10,22 @@ from contextlib import contextmanager
 DEFAULTS={'starting_lives':3,'bonus_threshold':10000,'match_seconds':180,
           'free_play':True,'attract_sound':True,'fill_bots':True}
 
-def atomic_json(path,value):
+def atomic_json(path,value,durable=False):
     path=Path(path);path.parent.mkdir(parents=True,exist_ok=True)
     temporary=path.with_name(path.name+'.tmp')
-    temporary.write_text(json.dumps(value,indent=2),encoding='utf-8')
+    with temporary.open('w',encoding='utf-8') as stream:
+        json.dump(value,stream,indent=2)
+        if durable:
+            stream.flush();os.fsync(stream.fileno())
     temporary.replace(path)
+    if durable and os.name!='nt':
+        # Replacement is the commit point. An unsupported directory fsync
+        # must not make callers roll back memory after the file committed.
+        try:
+            descriptor=os.open(path.parent,os.O_RDONLY)
+            try:os.fsync(descriptor)
+            finally:os.close(descriptor)
+        except OSError:pass
 
 def data_directory():
     if os.environ.get('NEON_NIBBLERS_DATA'):return Path(os.environ['NEON_NIBBLERS_DATA'])
@@ -48,7 +59,9 @@ class CabinetStore:
     def __init__(self,directory=None):
         self.directory=Path(directory) if directory is not None else data_directory()
         self.path=self.directory/'cabinet.json';self.error=''
+        self.read_failed=False
         self.settings=dict(DEFAULTS);self.credits=0;self.high_scores=[];self.recorded=set()
+        self.recorded_order=[]
         try:
             raw=json.loads(self.path.read_text(encoding='utf-8'))
             self.settings=self.validate(raw.get('settings',{}))
@@ -62,11 +75,21 @@ class CabinetStore:
                         'score':row['score'],'player_id':max(1,min(8,int(row.get('player_id',1)))),
                         'time':stamp, 'session':row.get('session') if isinstance(row.get('session'),str) else None})
             self.high_scores.sort(key=lambda r:(-r['score'],r['time']))
-            self.recorded=set(str(x) for x in raw.get('recorded',[])[:100])
+            self.recorded_order=list(dict.fromkeys(str(x) for x in raw.get('recorded',[])))[-120:]
+            self.recorded=set(self.recorded_order)
         except FileNotFoundError:pass
         except (OSError,ValueError,TypeError,AttributeError):
             self.settings=dict(DEFAULTS);self.credits=0;self.high_scores=[];self.recorded=set()
-            self.error='Saved cabinet data could not be read; defaults are active.'
+            self.read_failed=True
+            self.error='Saved cabinet data could not be read. Repair cabinet.json and restart; the file is preserved.'
+        self.trim_recorded()
+
+    def trim_recorded(self):
+        """Keep recent match receipts and every qualifying score's receipt."""
+        recent=self.recorded_order[-100:]
+        retained={row['session'] for row in self.high_scores if row.get('session')}
+        self.recorded=set(recent)|retained
+        self.recorded_order=list(dict.fromkeys([*sorted(retained),*recent]))
 
     @staticmethod
     def validate(settings):
@@ -82,12 +105,43 @@ class CabinetStore:
         return result
 
     def save(self):
+        if self.read_failed:return False
         try:
             atomic_json(self.path,{'schema_version':1,'settings':self.settings,'credits':self.credits,
-                'high_scores':self.high_scores[:20],'recorded':sorted(self.recorded)[-100:]})
+                'high_scores':self.high_scores[:20],'recorded':self.recorded_order},durable=True)
             self.error='';return True
         except OSError:
             self.error='Cabinet data could not be saved. Check the data-folder permissions.';return False
+
+    def load_pending(self):
+        self.pending_error=False
+        try:
+            rows=json.loads((self.directory/'pending-results.json').read_text(encoding='utf-8'))
+            if not isinstance(rows,list) or len(rows)>128:raise ValueError('Invalid pending results')
+            result=[];seen=set()
+            for entry in rows:
+                rankings,token=entry
+                if not isinstance(token,str) or not token or len(token)>100 or token in seen:raise ValueError('Invalid receipt')
+                if not isinstance(rankings,list) or len(rankings)>8:raise ValueError('Invalid rankings')
+                for row in rankings:
+                    if (not isinstance(row,dict) or type(row.get('player_id')) is not int
+                        or not 1<=row['player_id']<=8 or type(row.get('score')) is not int or row['score']<0):
+                        raise ValueError('Invalid score')
+                result.append((rankings,token));seen.add(token)
+            return result
+        except FileNotFoundError:return []
+        except (OSError,ValueError,TypeError):
+            self.pending_error=True
+            self.error='Pending scores could not be read. Repair pending-results.json before starting another match.'
+            return []
+
+    def save_pending(self,results):
+        try:
+            atomic_json(self.directory/'pending-results.json',results,durable=True)
+            return True
+        except OSError:
+            self.error='Scores remain in memory. Keep the game open until the data folder is writable.'
+            return False
 
     def configure(self,settings):
         previous=self.settings;self.settings=self.validate(settings)
@@ -114,14 +168,16 @@ class CabinetStore:
     def record_rows(self,rows,token):
         if token in self.recorded:return False
         previous=list(self.high_scores)
+        receipts=set(self.recorded),list(self.recorded_order)
         now=time.time()
         for row in rows:
             self.high_scores.append({'name':f"P{row['player_id']}",'score':row['score'],
                                     'player_id':row['player_id'],'time':now,'session':token})
         self.high_scores.sort(key=lambda r:(-r['score'],r['time']))
-        self.high_scores=self.high_scores[:20];self.recorded.add(token)
+        self.high_scores=self.high_scores[:20];self.recorded_order.append(token)
+        self.trim_recorded()
         if self.save():return True
-        self.high_scores=previous;self.recorded.discard(token);return False
+        self.high_scores=previous;self.recorded,self.recorded_order=receipts;return False
 
     def rename_score(self, token, player_id, initials):
         """Rename only this session's qualifying row; failed writes roll back."""
