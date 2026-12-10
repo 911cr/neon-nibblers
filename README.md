@@ -1,6 +1,8 @@
 # Neon Nibblers
 
-**Current build: Production Candidate 1 (3 December 2026).** [Download the Windows/Linux source package](dist/NeonNibblers-production-candidate-1.zip). Extract the entire ZIP, then use `run_windows.bat` or `sh run_linux.sh` for real USB controller detection. The two-person keyboard preset remains available through `playtest_windows.bat` / `sh playtest_linux.sh`. [Production verification](docs/PRODUCTION_READINESS.md) · [Controller setup](docs/CONTROLLERS.md) · [DX evidence limits](docs/DX_RELEASE_STATUS.md).
+**Current build: Production Candidate 1, gate fix (9 December 2026).** [Download the Windows/Linux source package](dist/NeonNibblers-production-candidate-1.zip). Extract the entire ZIP, then use `run_windows.bat` or `sh run_linux.sh` for real USB controller detection. The two-person keyboard preset remains available through `playtest_windows.bat` / `sh playtest_linux.sh`. [Production verification](docs/PRODUCTION_READINESS.md) · [Controller setup](docs/CONTROLLERS.md) · [DX evidence limits](docs/DX_RELEASE_STATUS.md).
+
+Gate fix: players waiting inside their private starting bays no longer block or bump passing players in the public corridor. Collisions resume after exit. Manual departure and one-way gates are unchanged.
 
 Original-code Windows/Linux local arcade maze battle inspired by PAC-MAN Battle Royale CHOMPionship Deluxe. Up to8 human stations, USB gamepad/joystick support, keyboard fallback and AI opponents. No commercial sprites, ROMs, source code, logos or recordings are included.
 

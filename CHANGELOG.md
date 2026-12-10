@@ -1,3 +1,9 @@
+# Gate collision fix — 2026-12-09
+
+- Players waiting in private starting bays no longer reserve space in the public corridor or cause passing players to bounce. Normal contact after leaving the bay, manual departure and one-way gates remain intact.
+- Added regressions for all eight bays on all four maps, passing from both directions, plus a check that public-lane contact still works. The 22 focused contact/review checks passed.
+- Refreshed the demonstration replay for the corrected collision behavior; old recordings can diverge where they previously bumped against a waiting player.
+
 # Production Candidate 1 — 2026-12-03
 
 - Shared body-space constraints correct normal-player corner/crowd overlap; blocked movement cannot queue far-ahead logical cells. Recovery retains legal corridor turns and one-impact response.

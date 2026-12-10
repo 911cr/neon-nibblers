@@ -1,5 +1,7 @@
 # Production Candidate 1 verification — 3 December 2026
 
+**Gate hotfix, 9 December 2026:** the local playtest exposed a logical collision check treating private bay occupants as public-lane obstacles. That check now excludes private bays. The 22 focused contact/review checks passed, including all eight bays on all four maps in both directions and normal contact after exit. The packaged demonstration replay is refreshed for the corrected behavior. The measurements and 426-test totals below describe the December 3 baseline; the hotfix adds two tests. Existing gameplay videos illustrate that baseline, not a new gate-specific recording. Physical/cabinet acceptance limits below still apply.
+
 The reproduced contact, input, performance and save-reliability defects identified in the December audit have been fixed and retested. This is a production candidate, not completed physical cabinet acceptance or an exact DX replica.
 
 ## Contacts and input

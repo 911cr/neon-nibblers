@@ -34,6 +34,32 @@ class ContactConsistency(unittest.TestCase):
         for _ in range(120):g.update(1/60);self.assert_clear(g)
         self.assertEqual(sum(e['event']=='player_bump' for e in g.ledger.events),1)
 
+    def test_waiting_in_any_bay_does_not_block_corridor_traffic(self):
+        for theme in range(4):
+            for station in range(8):
+                for direction in (-1,1):
+                    with self.subTest(theme=theme,station=station,direction=direction):
+                        g=self.match(8,theme);g.tuning['manual_gate_exit']=True
+                        waiting=g.players[station];passing=g.players[(station+1)%8]
+                        for actor in g.players:
+                            if actor not in (waiting,passing):actor.lives=0
+                        x,y=g.arena.entries[station]
+                        passing.pos=(x-3*direction,y)
+                        passing.direction=passing.wanted=(direction,0)
+                        for _ in range(75):g.update(1/60)
+                        self.assertEqual(waiting.pos,g.arena.spawns[station])
+                        self.assertGreater((passing.pos[0]-x)*direction,1)
+                        self.assertFalse(any(e['event']=='player_bump' for e in g.ledger.events))
+
+    def test_player_already_outside_bay_still_blocks_corridor_contact(self):
+        g=self.match();passing,waiting=g.players
+        x,y=g.arena.entries[waiting.idx]
+        waiting.pos=(x,y);passing.pos=(x-3,y)
+        passing.direction=passing.wanted=(1,0)
+        for _ in range(75):g.update(1/60)
+        self.assertTrue(any(e['event']=='player_bump' for e in g.ledger.events))
+        self.assert_clear(g)
+
     def test_eight_player_queue_contacts_and_release(self):
         for theme in range(4):
             g=self.match(8,theme)

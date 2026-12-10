@@ -1,4 +1,4 @@
-Neon Nibblers | Production Candidate 1 | 3 December 2026
+Neon Nibblers | Production Candidate 1, gate fix | 9 December 2026
 
 Extract the entire ZIP. Requires Python3.10+; Python and Pygame are not bundled.
 Windows: double-click run_windows.bat (Python must include the py launcher).

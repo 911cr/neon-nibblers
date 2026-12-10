@@ -75,6 +75,10 @@ def approaching_contact(match, p, q, previous=None):
     repeatedly applying a recoil to bodies already in persistent contact.
     """
     if min(p.lives,q.lives)<=0:return False
+    # Private bay cells sit next to the corridor in the navigation grid, but
+    # their rendered pockets are farther outside it. Waiting players must not
+    # reserve public traffic space; contact begins after leaving the bay.
+    if p.pos not in match.arena.lanes or q.pos not in match.arena.lanes:return False
     giant_p=match.active(p,'Titan');giant_q=match.active(q,'Titan')
     if giant_p!=giant_q:return giant_contact(match,p,q)
     if p.pos==q.pos:return True
