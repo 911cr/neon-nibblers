@@ -1,3 +1,8 @@
+# Life-survival default — 2026-12-09
+
+- Removed the unsupported default 180-second cutoff from new profiles and the bundled two-keyboard preset. Existing explicit saved limits are retained; F11 time limit 0 or --untimed enables survival for an older profile.
+- Fixed lobby instructions for untimed play, including the command-line override. Timed score attack remains a custom operator option.
+- Published DX_DOTS_AND_TIMER.md with manufacturer/manual and released footage evidence. The separate roughly 10-second continue countdown is not a match timer. Exact dot-clear trigger and bonus attribution remain unresolved; the existing custom clear/scoring rule was not relabeled as verified or replaced with a guess.
 # Gate collision fix — 2026-12-09
 
 - Players waiting in private starting bays no longer reserve space in the public corridor or cause passing players to bounce. Normal contact after leaving the bay, manual departure and one-way gates remain intact.

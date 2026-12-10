@@ -1,4 +1,4 @@
-Neon Nibblers | Production Candidate 1, gate fix | 9 December 2026
+Neon Nibblers | Production Candidate 1, life-survival default | 9 December 2026
 
 Extract the entire ZIP. Requires Python3.10+; Python and Pygame are not bundled.
 Windows: double-click run_windows.bat (Python must include the py launcher).
@@ -18,3 +18,7 @@ Read README.md and docs/CONTROLLERS.md for encoder mapping and pairing.
 Run check_controllers.py with the game's Python environment for actual device checks.
 No physical controller, speaker or cabinet-length endurance pass is claimed by this package.
 See docs/PRODUCTION_READINESS.md for completed software checks and measured performance.
+
+New profiles and the bundled keyboard preset play on lives, with no match cutoff.
+For an older saved profile, F11 > Time limit > 0 saves this mode.
+The exact DX dot-clear trigger/bonus are unresolved; see docs/DX_DOTS_AND_TIMER.md.

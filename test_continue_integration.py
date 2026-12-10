@@ -46,7 +46,7 @@ class ContinueIntegration(unittest.TestCase):
         before=digest(g);g.update(1);self.assertEqual(digest(g),before)
 
     def test_one_human_expiry_does_not_end_other_human_and_timer_overrides(self):
-        g=game.Match(2,seed=31,continue_seconds=.1,continue_delay=0)
+        g=game.Match(2,seed=31,continue_seconds=.1,continue_delay=0,rules={'match_seconds':180})
         self.final_death(g);g.foes=[];g.items={}
         for _ in range(6):g.update(1/60)
         self.assertFalse(g.over);self.assertFalse(g.can_continue_station(0))
@@ -165,6 +165,7 @@ class AppContinueIntegration(unittest.TestCase):
         self.assertEqual(digest(self.app.match),before)
 
     def test_timed_end_does_not_force_continue_timeout_name_entry(self):
+        self.app.match.rules['match_seconds']=180
         self.kill();self.app.match.time=1/60
         self.app.advance(1/60)
         self.assertTrue(self.app.match.over)

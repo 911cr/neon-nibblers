@@ -1,6 +1,6 @@
 # Neon Nibblers
 
-**Current build: Production Candidate 1, gate fix (9 December 2026).** [Download the Windows/Linux source package](dist/NeonNibblers-production-candidate-1.zip). Extract the entire ZIP, then use `run_windows.bat` or `sh run_linux.sh` for real USB controller detection. The two-person keyboard preset remains available through `playtest_windows.bat` / `sh playtest_linux.sh`. [Production verification](docs/PRODUCTION_READINESS.md) · [Controller setup](docs/CONTROLLERS.md) · [DX evidence limits](docs/DX_RELEASE_STATUS.md).
+**Current build: Production Candidate 1, life-survival default (9 December 2026).** [Download the Windows/Linux source package](dist/NeonNibblers-production-candidate-1.zip). Extract the entire ZIP, then use `run_windows.bat` or `sh run_linux.sh` for real USB controller detection. The two-person keyboard preset remains available through `playtest_windows.bat` / `sh playtest_linux.sh`. [Production verification](docs/PRODUCTION_READINESS.md) · [Controller setup](docs/CONTROLLERS.md) · [DX evidence limits](docs/DX_RELEASE_STATUS.md).
 
 Gate fix: players waiting inside their private starting bays no longer block or bump passing players in the public corridor. Collisions resume after exit. Manual departure and one-way gates are unchanged.
 
@@ -18,7 +18,7 @@ Requires Python3.10+ and a graphical desktop. Python/pygame are not bundled.
 
 Manual setup: `python -m venv .venv`, activate it, `python -m pip install -r requirements.txt`, then `python game.py`. Launchers create the environment/install dependencies online; offline play works after setup.
 
-Use `dev_windows.bat --untimed` or `sh dev_linux.sh --untimed` for life-survival without a fixed timer. Default180-second score attack is an explicit adaptation option; F11 time limit0 also enables survival.
+New profiles and the bundled two-player preset default to life survival, without the former arbitrary 180-second cutoff. Existing saved time limits are preserved: use F11 time limit0 to save survival, or `--untimed` to override a saved limit for one launch. Positive limits remain a custom score-attack option. See [DX dots and timer evidence](docs/DX_DOTS_AND_TIMER.md): the exact commercial clear trigger and bonus attribution remain unresolved; no guessed replacement was introduced.
 
 ## Start, movement and controls
 

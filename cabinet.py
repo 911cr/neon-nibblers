@@ -7,7 +7,9 @@ import math
 import errno
 from contextlib import contextmanager
 
-DEFAULTS={'starting_lives':3,'bonus_threshold':10000,'match_seconds':180,
+# Life-based normal play; timed score attack remains an operator option.
+# Reference evidence and unresolved clear rules: docs/DX_DOTS_AND_TIMER.md.
+DEFAULTS={'starting_lives':3,'bonus_threshold':10000,'match_seconds':0,
           'free_play':True,'attract_sound':True,'fill_bots':True}
 
 def atomic_json(path,value,durable=False):

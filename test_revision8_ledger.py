@@ -92,6 +92,7 @@ class LedgerTests(unittest.TestCase):
         g.update(1)
         self.assertEqual((g.elapsed, g.tick), (elapsed, tick))
         g.paused = False; self.assertEqual(digest(g), before)
+        g.rules['match_seconds']=180
         g.time = .001; g.update(.01); g.update(.01)
         self.assertEqual(sum(e['event']=='match_end' for e in g.ledger.events), 1)
 

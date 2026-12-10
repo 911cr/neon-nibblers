@@ -177,6 +177,7 @@ class Stations(unittest.TestCase):
 
 
     def test_late_join_preserves_existing_clock_scores_and_station(self):
+        self.app.cabinet.settings['match_seconds']=180
         self.app.station_action(7)
         g=self.app.match; g.time=.04; g.players[7].score=900
         self.app.station_action(0)

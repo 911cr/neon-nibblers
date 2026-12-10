@@ -10,7 +10,7 @@ Neon Nibblers is independently authored code, art and audio inspired by CHOMPion
 | Powers | All eleven advertised broad categories are implemented. Earthquake intentionally slows ordinary movement globally. | Most exact durations, ranges, probabilities, stacking and priority rules. Giant10s is a footage-informed estimate. |
 | Points/lives | Footage legend supports dot10, gold100 and green1000; manual example supports three lives and bonus at10,000. | Other awards, once-only bonus, life cap, stage bonus and paid continuation restoration. |
 | Wall colors | Retained footage associates active giants with color changes. | The1.25s station-order cycling and exact expiry/reversion policy are authored. |
-| Pace/flow | Normal player and roaming-ghost interval0.155s follows user feedback; continue countdown is approximately10s. | Exact DX pace/AI; default180-second mode, reveal delay and score/life restoration are adaptation choices. |
+| Pace/flow | Normal player and roaming-ghost interval0.155s follows user feedback; continue countdown is approximately10s. | Normal play now defaults to life survival; positive operator time limits are custom. Exact DX pace/AI, reveal delay and score/life restoration remain unverified. See DX_DOTS_AND_TIMER.md. |
 
 Current contact behavior uses shared simulation poses, wall blocking and tunnel geometry. Normal bodies remain separate in the tested corner/crowd cases; ghost contact no longer waits for matching grid cells; giant shrinking finishes at mechanical expiry. Recovery motion and immediate map-change poses are constrained as well. These choices address visible consistency, without claiming recovered commercial physics.
 

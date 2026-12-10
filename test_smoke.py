@@ -50,7 +50,7 @@ class Smoke(unittest.TestCase):
         q.safe=0; q.effects['Veil']=7; g.hurt(q); self.assertEqual(q.lives,1)
 
     def test_stage_and_end(self):
-        g=Match(8,seed=1); g.dots.clear(); g.update(.01)
+        g=Match(8,seed=1,rules={'match_seconds':180}); g.dots.clear(); g.update(.01)
         self.assertEqual(g.stage,2); self.assertTrue(g.refill_pending)
         g.time=.01; g.update(.02); self.assertTrue(g.over)
         g=Match(1); g.players[0].lives=0; g.update(.01); self.assertTrue(g.over)
@@ -102,7 +102,7 @@ class Smoke(unittest.TestCase):
 
     def test_all_counts_all_stage_transitions(self):
         for count in (1,2,8):
-            g=Match(count,seed=3)
+            g=Match(count,seed=3,rules={'match_seconds':180})
             for stage in range(1,9):
                 before=[p.score for p in g.players]
                 time=g.time
@@ -134,13 +134,13 @@ class Smoke(unittest.TestCase):
             app.match.over=True
             pg.event.post(pg.event.Event(pg.KEYDOWN,key=pg.K_RETURN))
             app.events(); self.assertFalse(app.match.over)
-            self.assertEqual(app.match.time,180)
+            self.assertEqual(app.match.time,app.match.rules['match_seconds'])
         pg.quit()
 
     def test_complete_autoplay_matches(self):
         for count in (1,2,8):
             for theme in range(4):
-                g=Match(count,theme,seed=20+theme)
+                g=Match(count,theme,seed=20+theme,rules={'match_seconds':180})
                 moved=set()
                 for tick in range(3601):
                     if tick%3==0: steer_demo(g)

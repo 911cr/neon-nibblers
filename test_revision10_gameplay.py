@@ -56,7 +56,7 @@ class GameplayTimingQA(unittest.TestCase):
         self.assertEqual(g.quake,0)
 
     def test_match_timer_and_safety_have_no_positive_float_tail(self):
-        g=Match(1,seed=19);p=g.players[0]
+        g=Match(1,seed=19,rules={'match_seconds':180});p=g.players[0]
         p.stun=100;p.safe=2;g.time=2
         for _ in range(119):g.update(1/60)
         self.assertFalse(g.over);self.assertGreater(p.safe,0)

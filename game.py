@@ -1447,7 +1447,9 @@ class App:
             self.text('F3-F10: START / FIND at stations P1-P8',W//2-190,280)
             self.text('Arena: '+THEMES[self.theme][0],W//2-125,317,COLORS[self.theme])
             self.text(f'ENTER: quick start {self.count} players  |  1-8 changes count',W//2-210,365)
-            self.text(f"Collect dots. Claim powers. Outscore friends in {self.cabinet.settings['match_seconds']} seconds.",W//2-265,408)
+            limit=0 if self.untimed else self.cabinet.settings['match_seconds']
+            objective=(f'Outscore friends in {limit} seconds.' if limit else 'Play while you have lives remaining.')
+            self.text('Collect dots. Claim powers. '+objective,W//2-265,408)
             for i in range(8):
                 self.text(f'P{i+1}  F{i+3} START   {KEYLABELS[i]}',W//2-270+(i//4)*360,462+(i%4)*33,COLORS[i])
             pairing=f'PAIR P{self.pair_station+1}: press its configured Start button' if self.pair_station is not None else 'SHIFT + F3-F10: pair a controller to a station'

@@ -1,4 +1,4 @@
-"""Untimed mode is an explicit option, not a certified commercial rule."""
+"""Life-based default and optional timed mode; no full DX parity claim."""
 import json
 import os
 os.environ['SDL_VIDEODRIVER']='dummy'
@@ -14,8 +14,32 @@ from spectator import read_feed
 
 
 class Survival(unittest.TestCase):
+    def test_new_cabinet_lobby_and_all_quick_start_counts_use_lives(self):
+        import pygame as pg
+        with tempfile.TemporaryDirectory(dir=Path.cwd()) as folder:
+            app=App(cabinet=CabinetStore(folder),simulate_controllers=True)
+            try:
+                with patch.object(app,'text',wraps=app.text) as text:
+                    app.draw()
+                labels=[str(call.args[0]) for call in text.call_args_list]
+                self.assertTrue(any('lives remaining' in label for label in labels))
+                self.assertFalse(any('0 seconds' in label for label in labels))
+                for count in (1,2,8):
+                    app.match=None;app.count=count;self.assertTrue(app.start())
+                    self.assertEqual(app.match.rules['match_seconds'],0)
+                    self.assertEqual(sum(p.joined for p in app.match.players),count)
+            finally:pg.quit()
+
+    def test_clear_preserves_clock_in_optional_timed_mode(self):
+        game=Match(1,seed=42,rules={'match_seconds':180})
+        game.time=41
+        game.dots.clear();game.update(1/60)
+        self.assertEqual(game.stage,2)
+        self.assertAlmostEqual(game.time,41-1/60)
+
     def test_untimed_survives_elapsed_time_and_ends_on_human_elimination(self):
-        game=Match(2,3,seed=42,rules={'match_seconds':0})
+        game=Match(2,3,seed=42)
+        self.assertEqual(game.rules['match_seconds'],0)
         game.fill_vacancies();game.foes=[];game.items.clear()
         for player in game.players:player.entry=0
         game.time=0
@@ -43,6 +67,8 @@ class Survival(unittest.TestCase):
     def test_operator_save_and_cli_style_override_are_distinct(self):
         with tempfile.TemporaryDirectory(dir=Path.cwd()) as folder:
             store=CabinetStore(folder)
+            self.assertEqual(store.settings['match_seconds'],0)
+            store.configure(dict(DEFAULTS,match_seconds=180))
             app=App(cabinet=store)
             try:
                 app.untimed=True;app.count=1;app.start()
