@@ -37,9 +37,10 @@ fi
 install -d -o nnarcade -g nnarcade -m 0750 "$data"
 install -d -m 0755 "$base"
 python3 -m venv "$base/venv"
-"$base/venv/bin/pip" install --disable-pip-version-check --only-binary=:all: -r requirements.txt
+"$base/venv/bin/pip" install --disable-pip-version-check --only-binary=:all: -r requirements.txt pyserial==3.5
 install -m 0644 arcade_ai.py arcade_art.py arcade_audio.py cabinet.py cabinet_flow.py controller_mapping.py corridor_motion.py display_output.py effect_paths.py game.py gameplay_tuning.py gate_art.py map_library.py maze_transition.py player_contacts.py presentation.py score_ledger.py stations.py four_player.py maps.json tuning.keyboard-playtest.json requirements.txt "$base/"
 install -m 0644 cabinet-linux/sway.conf "$base/"
+install -m 0644 cabinet_lights.py cabinet-linux/wled.example.json "$base/"
 install -m 0755 cabinet-linux/play.sh "$base/"
 install -m 0644 cabinet-linux/neon-nibblers.service /etc/systemd/system/
 # Provide access to joystick input without granting all keyboard/input devices.

@@ -1,0 +1,6 @@
+{
+  "port": "REPLACE_WITH_WLED_USB_SERIAL_PATH",
+  "baud": 115200,
+  "layout": [["P1", null], ["P2", null], ["P3", null], ["P4", null], ["case", null]],
+  "turns_per_second": 2
+}

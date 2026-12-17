@@ -4,6 +4,7 @@ import ctypes
 from pathlib import Path
 import pygame as pg
 from cabinet import cabinet_session
+from cabinet_lights import CabinetLights, lighting_state
 from game import App, COLORS, W, H, muncher, load_tuning, Match, TOP, OX
 
 SLOTS = set(range(4))
@@ -58,6 +59,14 @@ class FourPlayer(App):
         self.backdrop = pg.Surface((W, H))
         self.backdrop.blit(next(iter(self.backgrounds.values())), (OX, TOP))
         self.backdrop.fill((58, 72, 96), special_flags=pg.BLEND_RGB_MULT)
+        self.lights = CabinetLights.load(cabinet.directory, COLORS)
+
+    def run(self, frames=0):
+        try:
+            super().run(frames)
+        finally:
+            if self.lights:
+                self.lights.close()
 
     @property
     def missing(self):
@@ -200,6 +209,8 @@ class FourPlayer(App):
         self.present()
 
     def present(self):
+        if self.lights:
+            self.lights.update(lighting_state(self))
         if self.match:
             if self.missing:
                 self.overlay('GAME PAUSED', self.prompt())
