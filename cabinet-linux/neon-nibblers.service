@@ -1,0 +1,28 @@
+[Unit]
+Description=Neon Nibblers four-player cabinet
+After=systemd-logind.service systemd-user-sessions.service getty@tty1.service
+Wants=systemd-logind.service
+Conflicts=getty@tty1.service
+StartLimitIntervalSec=0
+
+[Service]
+User=nnarcade
+PAMName=login
+WorkingDirectory=/opt/neon-nibblers
+Environment=XDG_SESSION_TYPE=wayland XDG_SEAT=seat0 XDG_VTNR=1
+Environment=SDL_VIDEODRIVER=wayland PYTHONDONTWRITEBYTECODE=1
+Environment=WLR_LIBINPUT_NO_DEVICES=1 SDL_JOYSTICK_ALLOW_BACKGROUND_EVENTS=1
+TTYPath=/dev/tty1
+StandardInput=tty
+StandardOutput=journal
+StandardError=journal
+TTYReset=yes
+TTYVHangup=yes
+TTYVTDisallocate=yes
+UtmpIdentifier=tty1
+ExecStart=/usr/bin/dbus-run-session -- /usr/bin/sway -c /opt/neon-nibblers/sway.conf
+Restart=always
+RestartSec=3
+
+[Install]
+WantedBy=graphical.target

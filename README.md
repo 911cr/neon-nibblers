@@ -1,5 +1,7 @@
 # Neon Nibblers
 
+**Four-player Linux cabinet** · [Download the Debian 13 amd64 installer](dist/NeonNibblers-Linux-Cabinet.tar.gz) · [Setup and controls](cabinet-linux/README.md). Boots into fullscreen free play on a dedicated PC with one 4K display and four USB arcade encoders. Physical cabinet acceptance is pending.
+
 **Current build: Production Candidate 1, life-survival default (9 December 2026).** [Download the Windows/Linux source package](dist/NeonNibblers-production-candidate-1.zip). Extract the entire ZIP, then use `run_windows.bat` or `sh run_linux.sh` for real USB controller detection. The two-person keyboard preset remains available through `playtest_windows.bat` / `sh playtest_linux.sh`. [Production verification](docs/PRODUCTION_READINESS.md) · [Controller setup](docs/CONTROLLERS.md) · [DX evidence limits](docs/DX_RELEASE_STATUS.md).
 
 Gate fix: players waiting inside their private starting bays no longer block or bump passing players in the public corridor. Collisions resume after exit. Manual departure and one-way gates are unchanged.

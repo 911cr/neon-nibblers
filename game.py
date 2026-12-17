@@ -870,9 +870,11 @@ def station_hud(spawn,score=0):
             'lives':pg.Rect(sx+50,sy+22,77,20)}
 
 class App:
-    def __init__(self, simulate_controllers=False,cabinet=None):
+    def __init__(self, simulate_controllers=False,cabinet=None, *, cabinet_mode=False):
         pg.init()
-        self.screen=create_display((W,H))
+        self.cabinet_mode=cabinet_mode
+        self.screen=create_display((W,H),fullscreen=True) if cabinet_mode else create_display((W,H))
+        if cabinet_mode:pg.mouse.set_visible(False)
         pg.display.set_caption('Neon Nibblers | Local Maze Battle')
         icon=pg.Surface((64,64),pg.SRCALPHA)
         muncher(icon,(32,32),COLORS[0],(1,0),.1,24)
@@ -1239,8 +1241,12 @@ class App:
         for i,char in enumerate(entry['letters']):
             self.text(char,510+i*90,315,(255,225,90),self.big)
             if i==entry['cursor']:pg.draw.line(self.canvas,(104,242,209),(508+i*90,377),(553+i*90,377),3)
-        self.text('Type A-Z | arrows select/change | Backspace corrects',340,420,font=self.small)
-        self.text('ENTER saves this name | ESC closes without saving this draft',300,455,font=self.small)
+        if self.cabinet_mode:
+            self.text('Move left or right to select a letter. Move up or down to change it.',335,420,font=self.small)
+            self.text(f"Press P{row['player_id']} START to save     •     Auto-skip in {math.ceil(self.entry_left)}s",420,455,font=self.small)
+        else:
+            self.text('Type A-Z | arrows select/change | Backspace corrects',340,420,font=self.small)
+            self.text('ENTER saves this name | ESC closes without saving this draft',300,455,font=self.small)
         if entry['error']:self.text(entry['error'],245,505,(255,155,110),self.small)
 
     def operator_event(self,key):
@@ -1500,6 +1506,7 @@ class App:
                     visual[1]<=mouth_y+22 if upper else visual[1]>=mouth_y-22)
                 opening=occupant and occupant.lives>0 and (occupant.pos==spawn or crossing)
                 if not morph:draw_station_gate(self.canvas,sx,mouth_y,upper,accent,opening)
+                if self.cabinet_mode and idx>=4:continue
                 hud=station_hud(spawn,g.players[idx].score if active else 0)
                 sx_text,sy=hud['x'],hud['y']
                 if active:
@@ -1511,6 +1518,7 @@ class App:
                         remaining=g.continues.remaining(idx)
                         if remaining and not g.continues.pending(idx):
                             prompt=(f'CONTINUE {math.ceil(remaining-1e-10):02}' if int(self.animation_time*2)%2==0 else
+                                    'PRESS START' if self.cabinet_mode else
                                     f'F{idx+3} START' if self.cabinet.settings['free_play'] or self.cabinet.credits else 'INSERT COIN')
                             self.text(prompt,sx_text,sy+(24 if upper else 21),color,self.micro)
                         elif not remaining:self.text('OUT',sx_text,sy+(24 if upper else 21),color,self.micro)
@@ -1721,6 +1729,9 @@ class App:
             self.text(f"Lives {rules['starting_lives']} | {mode} | Dot clearance advances the selected map policy.",105,653)
         if self.operator_open:self.draw_operator()
         if self.name_entry is not None:self.draw_name_entry()
+        self.present()
+
+    def present(self):
         sw,sh=self.screen.get_size()
         if (sw,sh)==(W,H):
             self.screen.blit(self.canvas,(0,0))
@@ -1788,14 +1799,17 @@ class App:
             idx=row['player_id']-1
             self.text(f"{row['rank']:>2}   P{idx+1}",365,210+i*39,COLORS[idx])
             arcade_digits(self.canvas,f"{row['score']:06}",565,210+i*39,COLORS[idx],3)
-        self.text('ENTER replay preset | F3-F10 new station | N initials | ESC lobby',300,575,font=self.small)
+        if self.cabinet_mode:
+            self.text('Press any START to play again',480,550,(104,242,209))
+        else:
+            self.text('ENTER replay preset | F3-F10 new station | N initials | ESC lobby',300,575,font=self.small)
         if self.status_notice:self.text(self.status_notice,250,610,(255,200,110),self.small)
 
     def run(self,frames=0):
         n=0
         redraw_elapsed=1.
         while self.running:
-            dt=min(.25,self.clock.tick(60)/1000)
+            dt=min(.25,self.clock.tick(30 if self.cabinet_mode and not self.match else 60)/1000)
             events=pg.event.get()
             self.events(events)
             if self.match is None:
