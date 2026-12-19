@@ -107,6 +107,8 @@ class RenderQA(unittest.TestCase):
 
     def test_timer_and_station_scores_have_disjoint_actual_draw_bounds(self):
         a=self.app
+        # A fresh cabinet defaults to survival. Exercise the timed HUD explicitly.
+        a.cabinet.settings['match_seconds']=180
         original=game.arcade_digits
         for theme in range(4):
             for count in (1,2,8):
